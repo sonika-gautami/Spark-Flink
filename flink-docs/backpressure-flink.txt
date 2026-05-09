@@ -1,0 +1,64 @@
+Backpressure in Apache Flink — explained for a Kafka → Flink → DB pipeline
+
+
+Backpressure = downstream operators (e.g., DB sink) cannot keep up with upstream data rate (Kafka source / map/flatMap),
+               so Flink slows upstream tasks by propagating demand signals
+               through network buffers and task coordination
+               to avoid unbounded buffering and resource exhaustion.
+
+
+How Flink implements it (mechanics)
+- Data flows between parallel tasks via network buffers.
+   Each subtask has a limited number of buffers for outgoing/incoming traffic.
+- If a downstream task is slow, its incoming buffer fills;
+   the network stack stops acknowledging or consuming more buffers.
+- When upstream task cannot get free output buffers,
+   it blocks on sending (the Flink network stack back-pressures the producer thread).
+- This blocking propagates upstream: sources (Kafka consumer tasks) and
+   intermediate operators reduce emit rate automatically.
+- Checkpointing and flow control are integrated:
+   heavy backpressure can delay checkpoints.
+
+
+Where backpressure appears
+- If sink’s write latency * concurrency < incoming rate,
+   the sink’s input queues and network buffers fill.
+- Upstream operator tasks experience blocked send() calls or
+  become backpressured by network buffer limits.
+- KafkaSource will reduce poll throughput
+   (Flink may control consumption rate via its source’s emission behavior),
+   so Kafka consumer pause or fewer records polled per poll cycle.
+
+
+Impacts and symptoms
+- Increased end-to-end latency (records wait longer in queues).
+- Higher memory usage until buffers saturate;
+   after saturation, upstream threads block and CPU drops.
+- Checkpoint delays and possible missed SLAs;
+   long backpressure can cause job instability or failures.
+- Possible uneven parallelism hotspots if only some sink partitions are slow (skew).
+
+
+Tune network buffer sizes:
+- Increase taskmanager.network.memory or number of network buffers
+   to allow more in-flight data before backpressure,
+   but don’t mask root cause.
+
+Monitor and detect:
+- Use Flink metrics (backPressuredTimeMs, idleTimeMs, busyTimeMs),
+   task-level metrics, and network buffer metrics to detect backpressure early.
+- TaskManager metrics: backPressuredTimeMs (high = backpressure).
+- I/O metrics: network buffers in use approaching limit.
+- Kafka consumer lag: growing lag indicates source not keeping up or being throttled downstream.
+- Sink metrics: queue sizes, async pending request count, DB latency/p99.
+
+
+Backpressure in Flink is desirable control:
+ it preserves stability by slowing sources when sinks are overwhelmed.
+Treat backpressure as a signal to scale/optimize the slowest component
+ (DB writes, connection pooling, batching, or parallelism),
+ and use Flink’s async/parallelism features to absorb load safely.
+
+
+
+

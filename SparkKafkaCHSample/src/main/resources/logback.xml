@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <appender name="STDOUT_JSON" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <timeZone>UTC</timeZone>
+      <includeContext>true</includeContext>
+      <includeMdc>true</includeMdc>
+      <includeCallerData>false</includeCallerData>
+      <customFields>{"service":"event-streaming-pipeline"}</customFields>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="STDOUT_JSON"/>
+  </root>
+
+  <!-- Reduce noise -->
+  <logger name="org.apache.kafka" level="WARN"/>
+  <logger name="org.apache.spark" level="WARN"/>
+  <logger name="org.sparkproject" level="WARN"/>
+  <logger name="com.zaxxer.hikari" level="WARN"/>
+</configuration>
+

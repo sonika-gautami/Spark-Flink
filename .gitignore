@@ -1,0 +1,8 @@
+**/target/
+**/.idea/
+**/.bsp/
+**/.DS_Store
+**/.mvn
+*.iml
+SampleSparkStructuredStream/src/main/resources/op/
+SampleSparkStructuredStream/src/main/resources/outputDir/

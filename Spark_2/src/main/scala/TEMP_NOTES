@@ -1,0 +1,10 @@
+References:
+
+http://www.jesse-anderson.com/2016/04/unit-testing-spark-with-java/
+
+
+https://github.com/holdenk/spark-testing-base
+https://github.com/holdenk/spark-testing-base/blob/master/src/test/1.6/scala/com/holdenkarau/spark/testing/SampleDatasetTest.scala
+
+https://spark-packages.org/package/holdenk/spark-testing-base
+

@@ -1,0 +1,22 @@
+Kafka Source →
+ Filter →
+  FlatMap →
+   Map →
+    Broadcast Filter →
+     Aggregation →
+      Process (metrics/logging) →
+       Dual Sink (DB + Kafka)
+
+Libraries:
+flink-streaming-java
+flink-connector-kafka
+flink-clients
+
+
+Test libraries:
+flink-test-utils
+flink-streaming-java-test-utils
+Used for:
+- Unit testing operators
+- Validating state behavior
+- 👉 Not as mature as Spark testing, but usable.

@@ -1,0 +1,40 @@
+--------------
+Backpressure
+--------------
+- Backpressure is a flow-control mechanism:
+  when a consumer (receiver) is slower than the producer (sender),
+  backpressure lets the consumer signal how much data it can handle
+   so the producer slows down, avoiding unbounded buffering or resource exhaustion.
+
+- simple one: Water hose and bucket:
+  consumer = bucket,
+  producer = hose.
+  Backpressure = putting a stopper or asking to reduce flow
+                 (so the bucket doesn't overflow.)
+
+- Concrete example (behavior, not code)
+    Producer generates 1000 events/sec.
+    Consumer can process 10 events/sec.
+    With backpressure,
+     consumer requests 10 items;
+     producer sends 10,
+     then waits until consumer requests more.
+    Without it, producer keeps sending and the queue grows until memory runs out.
+
+Problem without backpressure:
+    - producer emits items faster than consumer can process
+        → growing buffers, high memory use, OOMs, latency spikes.
+
+With backpressure:
+    - consumer requests a specific number of items (demand).
+      Producer only emits up to that demand.
+      The consumer requests more when ready.
+
+Reactive Streams (and Reactor used by WebFlux)
+    - implement backpressure via request(n) semantics (publisher → subscriber):
+      subscriber tells publisher how many items it wants.
+
+Why backpressure matters
+    - Keeps systems stable under load.
+    - Enables predictable resource usage and graceful degradation.
+    - Essential for streaming, SSE, WebSockets, and any high-throughput reactive pipeline.

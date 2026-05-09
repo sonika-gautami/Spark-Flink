@@ -1,0 +1,223 @@
+---
+# ─────────────────────────────────────────────────────────────
+# Kubernetes Spark Operator — SparkApplication CRD
+# Deploy: kubectl apply -f k8s/spark-application.yaml
+# ─────────────────────────────────────────────────────────────
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: event-streaming-pipeline
+  namespace: data-platform
+  labels:
+    app: event-streaming-pipeline
+    team: data-engineering
+spec:
+  type: Scala
+  mode: cluster
+  image: "your-registry/spark-pipeline:1.0.0"
+  imagePullPolicy: Always
+  mainClass: com.pipeline.job.StreamingPipeline
+  mainApplicationFile: "local:///app/spark-streaming-pipeline-1.0.0-assembly.jar"
+  sparkVersion: "3.5.0"
+  sparkConf:
+    "spark.sql.adaptive.enabled":               "true"
+    "spark.sql.shuffle.partitions":             "24"
+    "spark.serializer":                         "org.apache.spark.serializer.KryoSerializer"
+    "spark.streaming.stopGracefullyOnShutdown": "true"
+    "spark.memory.offHeap.enabled":             "true"
+    "spark.memory.offHeap.size":               "4g"
+    "spark.sql.streaming.stateStore.providerClass":
+      "org.apache.spark.sql.execution.streaming.state.RocksDBStateStoreProvider"
+    "spark.hadoop.fs.s3a.aws.credentials.provider":
+      "com.amazonaws.auth.WebIdentityTokenCredentialsProvider"
+
+  # ── Restart policy ──────────────────────────────────────────
+  # OnFailure: restart on crash (checkpoint ensures safe resume)
+  # Never: use for debugging — let the pod stay for log inspection
+  restartPolicy:
+    type: OnFailure
+    onFailureRetries: 5
+    onFailureRetryInterval: 30   # seconds between retries
+    onSubmissionFailureRetries: 5
+    onSubmissionFailureRetryInterval: 20
+
+  driver:
+    cores: 2
+    coreLimit: "2000m"
+    memory: "4g"
+    serviceAccount: spark-driver-sa
+    labels:
+      app: event-streaming-pipeline
+      role: driver
+    # Prometheus scrape annotation — Prometheus discovers driver pod automatically
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port:   "8090"
+      prometheus.io/path:   "/metrics"
+    env:
+      - name: KAFKA_BROKERS
+        valueFrom:
+          secretKeyRef:
+            name: kafka-credentials
+            key: brokers
+      - name: KAFKA_SOURCE_TOPIC
+        value: "raw-events"
+      - name: KAFKA_SINK_TOPIC
+        value: "enriched-events"
+      - name: KAFKA_SECURITY_PROTOCOL
+        value: "SASL_SSL"
+      - name: KAFKA_JAAS_CONFIG
+        valueFrom:
+          secretKeyRef:
+            name: kafka-credentials
+            key: jaas-config
+      - name: KAFKA_PARTITIONS
+        value: "12"
+      - name: SPARK_CHECKPOINT_BASE
+        value: "s3a://prod-data-lake/spark-checkpoints/event-pipeline/"
+      - name: CLICKHOUSE_JDBC_URL
+        valueFrom:
+          secretKeyRef:
+            name: clickhouse-credentials
+            key: jdbc-url
+      - name: CLICKHOUSE_TABLE
+        value: "events_aggregated"
+      - name: CLICKHOUSE_USER
+        valueFrom:
+          secretKeyRef:
+            name: clickhouse-credentials
+            key: user
+      - name: CLICKHOUSE_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: clickhouse-credentials
+            key: password
+      - name: METRICS_PORT
+        value: "8090"
+
+  executor:
+    cores: 4
+    coreLimit: "4000m"
+    instances: 6         # 6 × 4 = 24 cores = matches 12 Kafka partitions × 2 (AQE headroom)
+    memory: "8g"
+    memoryOverhead: "2g" # for RocksDB off-heap + native memory
+    labels:
+      app: event-streaming-pipeline
+      role: executor
+    env:
+      - name: KAFKA_BROKERS
+        valueFrom:
+          secretKeyRef:
+            name: kafka-credentials
+            key: brokers
+    volumeMounts:
+      - name: rocksdb-storage
+        mountPath: /tmp/rocksdb
+
+  # ── Volume for RocksDB local storage ───────────────────────
+  # RocksDB checkpoints go to S3, but local state is on this volume.
+  volumes:
+    - name: rocksdb-storage
+      emptyDir: {}
+
+---
+# ─────────────────────────────────────────────────────────────
+# Prometheus AlertManager rules
+# Deploy: kubectl apply -f k8s/prometheus-alerts.yaml
+# ─────────────────────────────────────────────────────────────
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: spark-streaming-alerts
+  namespace: data-platform
+  labels:
+    prometheus: kube-prometheus
+    role: alert-rules
+spec:
+  groups:
+    - name: spark.streaming
+      interval: 30s
+      rules:
+
+        # ── Throughput ────────────────────────────────────────
+        - alert: SparkInputRateDrop
+          expr: spark_input_rows_per_sec{query="kafka-sink-query"} < 10000
+          for: 2m
+          labels:
+            severity: critical
+            team: data-engineering
+          annotations:
+            summary: "Spark input rate dropped below 10k/s"
+            description: >
+              Input rate is {{ $value | printf "%.0f" }}/s for query {{ $labels.query }}.
+              Check: Kafka consumer lag, broker health, Spark driver logs.
+            runbook: "https://wiki.internal/runbooks/spark-input-rate-drop"
+
+        # ── Batch duration ────────────────────────────────────
+        - alert: SparkBatchDurationHigh
+          expr: spark_batch_duration_ms > 2000
+          for: 5m
+          labels:
+            severity: warning
+            team: data-engineering
+          annotations:
+            summary: "Spark microbatch taking > 2s"
+            description: >
+              Batch duration is {{ $value | printf "%.0f" }}ms for {{ $labels.query }}.
+              Check: ClickHouse write latency, executor GC, data skew.
+
+        # ── Watermark lag ─────────────────────────────────────
+        - alert: SparkWatermarkLagHigh
+          expr: spark_watermark_lag_sec > 600
+          for: 5m
+          labels:
+            severity: warning
+            team: data-engineering
+          annotations:
+            summary: "Spark watermark lag approaching tolerance limit"
+            description: >
+              Watermark lag is {{ $value | printf "%.0f" }}s (limit: 600s = 10min).
+              Late records approaching the drop threshold.
+              Check: producer clock skew, late record storm from a specific source.
+
+        # ── State store unbounded growth ──────────────────────
+        - alert: SparkStateRowsGrowing
+          expr: delta(spark_state_rows_total[10m]) > 1000000
+          for: 5m
+          labels:
+            severity: critical
+            team: data-engineering
+          annotations:
+            summary: "Spark state store growing unboundedly"
+            description: >
+              State rows increased by {{ $value | printf "%.0f" }} in 10 minutes.
+              Watermark is likely not advancing. Check that event_time is non-null
+              and uses actual event timestamps (not a constant or null).
+
+        # ── Query terminated ──────────────────────────────────
+        - alert: SparkQueryError
+          expr: increase(spark_batch_errors_total[5m]) > 0
+          labels:
+            severity: critical
+            team: data-engineering
+          annotations:
+            summary: "Spark streaming query terminated with error"
+            description: >
+              Query {{ $labels.query }} has error(s). The k8s operator will restart
+              the pod; checkpoint ensures resume is safe. Investigate driver logs
+              immediately to identify root cause before next restart.
+            runbook: "https://wiki.internal/runbooks/spark-query-error"
+
+        # ── Kafka consumer lag (from kafka-exporter) ──────────
+        - alert: KafkaConsumerLagHigh
+          expr: >
+            sum(kafka_consumergroup_lag{consumergroup="spark-event-pipeline"}) > 5000000
+          for: 5m
+          labels:
+            severity: warning
+            team: data-engineering
+          annotations:
+            summary: "Kafka consumer lag > 5M records"
+            description: >
+              Consumer group spark-event-pipeline is {{ $value | printf "%.0f" }} records behind.
+              Either increase maxOffsetsPerTrigger or add executor instances.
