@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Spark AQE Demo — Build Definition
-// Spark >= 4.0.x  |  Scala 2.13  |  Java 17+
-// Bump sparkVersion to 4.1.x when available on Maven Central.
+// Spark 4.1.x  |  Scala 2.13  |  Java 17+
 // ─────────────────────────────────────────────────────────────────────────────
 name         := "spark-aqe-demo"
 organization := "com.aqe"
@@ -9,7 +8,7 @@ version      := "1.0.0"
 scalaVersion := "2.13.12"
 
 // ── Dependency versions ──────────────────────────────────────────────────────
-val sparkVersion      = "4.0.0"
+val sparkVersion      = "4.1.0"
 val prometheusVersion = "0.16.0"
 val logbackVersion    = "1.4.14"
 val scalaLoggingVersion = "3.9.5"
