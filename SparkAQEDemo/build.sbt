@@ -8,7 +8,7 @@ version      := "1.0.0"
 scalaVersion := "2.13.12"
 
 // ── Dependency versions ──────────────────────────────────────────────────────
-val sparkVersion      = "4.1.0"
+val sparkVersion      = "4.1.1"
 val prometheusVersion = "0.16.0"
 val logbackVersion    = "1.4.14"
 val scalaLoggingVersion = "3.9.5"
@@ -53,6 +53,10 @@ scalacOptions ++= Seq(
   "-feature",
   "-unchecked",
 )
+
+// ── Main class ───────────────────────────────────────────────────────────────
+Compile / mainClass        := Some("com.aqe.job.AQEDemoJob")
+assembly / mainClass       := Some("com.aqe.job.AQEDemoJob")
 
 // ── Run settings — increase heap for local Spark ─────────────────────────────
 run / fork        := true
