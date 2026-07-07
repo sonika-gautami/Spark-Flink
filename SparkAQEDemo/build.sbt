@@ -5,7 +5,7 @@
 name         := "spark-aqe-demo"
 organization := "com.aqe"
 version      := "1.0.0"
-scalaVersion := "2.13.12"
+scalaVersion := "2.13.17"
 
 // ── Dependency versions ──────────────────────────────────────────────────────
 val sparkVersion      = "4.1.1"
@@ -17,8 +17,10 @@ val typesafeVersion   = "1.4.3"
 // ── Core dependencies ────────────────────────────────────────────────────────
 libraryDependencies ++= Seq(
   // Spark — compile scope (not provided) so we can run locally with sbt run
-  "org.apache.spark" %% "spark-core" % sparkVersion,
-  "org.apache.spark" %% "spark-sql"  % sparkVersion,
+  "org.apache.spark" %% "spark-core" % sparkVersion, // % Provided,
+  "org.apache.spark" %% "spark-sql" % sparkVersion, // % Provided,
+  "org.apache.spark" %% "spark-streaming" % sparkVersion, // % Provided,
+  "org.apache.spark" %% "spark-sql-kafka-0-10" % sparkVersion,
 
   // Prometheus — metrics exposed on :8090/metrics, scraped by Grafana/Prometheus
   "io.prometheus" % "simpleclient"            % prometheusVersion,
@@ -55,12 +57,15 @@ scalacOptions ++= Seq(
 )
 
 // ── Main class ───────────────────────────────────────────────────────────────
-Compile / mainClass        := Some("com.aqe.job.AQEDemoJob")
-assembly / mainClass       := Some("com.aqe.job.AQEDemoJob")
+Compile / mainClass  := Some("com.aqe.job.AQEDemoJob")
+assembly / mainClass := Some("com.aqe.job.AQEDemoJob")
 
 // ── Run settings — increase heap for local Spark ─────────────────────────────
-run / fork        := true
-run / javaOptions ++= Seq(
+// fork=true is required so javaOptions (--add-opens, -Xmx) are passed to the JVM.
+fork := true
+
+// -XX:+UseG1GC --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED
+javaOptions ++= Seq(
   "-Xmx4g",
   "-XX:+UseG1GC",
   // Required for Spark 4.x on Java 17+

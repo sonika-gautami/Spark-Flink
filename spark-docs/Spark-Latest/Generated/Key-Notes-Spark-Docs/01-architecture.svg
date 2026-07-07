@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" font-family="Helvetica, Arial, sans-serif">
+  <style>
+    .title { font-size: 18px; font-weight: bold; fill: #1A237E; }
+    .box-label { font-size: 14px; font-weight: bold; fill: #0D47A1; }
+    .label { font-size: 13px; fill: #212121; }
+    .small { font-size: 11px; fill: #424242; }
+    .driver { fill: #E3F2FD; stroke: #1565C0; stroke-width: 2; }
+    .cm { fill: #FFF3E0; stroke: #E65100; stroke-width: 2; }
+    .exec { fill: #E8F5E9; stroke: #2E7D32; stroke-width: 2; }
+    .task { fill: #FFFFFF; stroke: #2E7D32; stroke-width: 1; }
+    .storage { fill: #FCE4EC; stroke: #AD1457; stroke-width: 2; }
+    .arrow { stroke: #424242; stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+  </style>
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#424242"/>
+    </marker>
+  </defs>
+
+  <text x="460" y="28" text-anchor="middle" class="title">Apache Spark — Runtime Architecture (YARN / K8s / Standalone)</text>
+
+  <!-- Driver -->
+  <rect x="30" y="70" width="240" height="160" rx="8" class="driver"/>
+  <text x="150" y="92" text-anchor="middle" class="box-label">Driver Process</text>
+  <text x="42" y="118" class="label">• SparkContext / SparkSession</text>
+  <text x="42" y="138" class="label">• Catalyst Optimizer</text>
+  <text x="42" y="158" class="label">• DAGScheduler  (stages)</text>
+  <text x="42" y="178" class="label">• TaskScheduler  (tasks)</text>
+  <text x="42" y="198" class="label">• BlockManagerMaster</text>
+  <text x="42" y="218" class="small">Runs main(); coordinates all work.</text>
+
+  <!-- Cluster Manager -->
+  <rect x="340" y="70" width="240" height="160" rx="8" class="cm"/>
+  <text x="460" y="92" text-anchor="middle" class="box-label">Cluster Manager</text>
+  <text x="352" y="118" class="label">YARN  /  Kubernetes  /</text>
+  <text x="352" y="138" class="label">Mesos  /  Standalone</text>
+  <text x="352" y="168" class="small">Allocates containers (cores + RAM)</text>
+  <text x="352" y="188" class="small">Honors --num-executors,</text>
+  <text x="352" y="208" class="small">--executor-cores, --executor-memory</text>
+
+  <!-- Storage / Shuffle Service -->
+  <rect x="650" y="70" width="240" height="160" rx="8" class="storage"/>
+  <text x="770" y="92" text-anchor="middle" class="box-label">Storage / Shuffle</text>
+  <text x="662" y="118" class="label">HDFS  /  S3  /  GCS  /  Azure</text>
+  <text x="662" y="138" class="label">Hive Metastore / Iceberg</text>
+  <text x="662" y="168" class="small">External Shuffle Service (ESS)</text>
+  <text x="662" y="188" class="small">writes shuffle files to local disk;</text>
+  <text x="662" y="208" class="small">survives executor death.</text>
+
+  <!-- Arrows top row -->
+  <line x1="270" y1="150" x2="335" y2="150" class="arrow"/>
+  <text x="302" y="143" text-anchor="middle" class="small">req</text>
+  <line x1="335" y1="170" x2="270" y2="170" class="arrow"/>
+  <text x="302" y="186" text-anchor="middle" class="small">grant</text>
+
+  <line x1="580" y1="150" x2="645" y2="150" class="arrow"/>
+  <text x="612" y="143" text-anchor="middle" class="small">launch</text>
+
+  <!-- Executors row -->
+  <text x="460" y="270" text-anchor="middle" class="title" font-size="15">Executors  (long-lived JVMs on worker nodes)</text>
+
+  <!-- Executor 1 -->
+  <rect x="30" y="290" width="270" height="240" rx="8" class="exec"/>
+  <text x="165" y="312" text-anchor="middle" class="box-label">Executor 1   (JVM)</text>
+  <text x="42" y="336" class="small">spark.executor.cores = 5  →  5 task slots</text>
+  <text x="42" y="354" class="small">spark.executor.memory = 19g  (heap)</text>
+  <text x="42" y="372" class="small">spark.executor.memoryOverhead ≈ 7%</text>
+
+  <rect x="42" y="384" width="58" height="34" class="task"/>
+  <text x="71" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="104" y="384" width="58" height="34" class="task"/>
+  <text x="133" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="166" y="384" width="58" height="34" class="task"/>
+  <text x="195" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="228" y="384" width="58" height="34" class="task"/>
+  <text x="257" y="406" text-anchor="middle" class="small">Task</text>
+
+  <text x="42" y="442" class="label">Block Manager  (cache + shuffle)</text>
+  <text x="42" y="462" class="small">Unified memory: Execution ↔ Storage</text>
+  <text x="42" y="480" class="small">M = (heap − 300 MiB) × spark.memory.fraction</text>
+  <text x="42" y="498" class="small">R = M × spark.memory.storageFraction (defaults 0.6 / 0.5)</text>
+  <text x="42" y="518" class="small">Shuffle write/read uses local disk (spark.local.dir)</text>
+
+  <!-- Executor 2 -->
+  <rect x="325" y="290" width="270" height="240" rx="8" class="exec"/>
+  <text x="460" y="312" text-anchor="middle" class="box-label">Executor 2   (JVM)</text>
+  <text x="337" y="336" class="small">Each executor has same fixed cores</text>
+  <text x="337" y="354" class="small">and same fixed heap size</text>
+  <text x="337" y="372" class="small">(Spark docs: "every Spark executor")</text>
+
+  <rect x="337" y="384" width="58" height="34" class="task"/>
+  <text x="366" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="399" y="384" width="58" height="34" class="task"/>
+  <text x="428" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="461" y="384" width="58" height="34" class="task"/>
+  <text x="490" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="523" y="384" width="58" height="34" class="task"/>
+  <text x="552" y="406" text-anchor="middle" class="small">Task</text>
+
+  <text x="337" y="442" class="label">Task = 1 partition × 1 thread</text>
+  <text x="337" y="462" class="small">spark.executor.cores controls the</text>
+  <text x="337" y="480" class="small">number of concurrent tasks per</text>
+  <text x="337" y="498" class="small">executor.  Default = 1 (YARN),</text>
+  <text x="337" y="518" class="small">all available cores (standalone).</text>
+
+  <!-- Executor N -->
+  <rect x="620" y="290" width="270" height="240" rx="8" class="exec"/>
+  <text x="755" y="312" text-anchor="middle" class="box-label">Executor N   (JVM)</text>
+  <text x="632" y="336" class="small">Dynamic Allocation can grow/shrink</text>
+  <text x="632" y="354" class="small">N at runtime based on pending tasks</text>
+  <text x="632" y="372" class="small">(spark.dynamicAllocation.enabled)</text>
+
+  <rect x="632" y="384" width="58" height="34" class="task"/>
+  <text x="661" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="694" y="384" width="58" height="34" class="task"/>
+  <text x="723" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="756" y="384" width="58" height="34" class="task"/>
+  <text x="785" y="406" text-anchor="middle" class="small">Task</text>
+  <rect x="818" y="384" width="58" height="34" class="task"/>
+  <text x="847" y="406" text-anchor="middle" class="small">Task</text>
+
+  <text x="632" y="442" class="label">Idle &gt; timeout → released</text>
+  <text x="632" y="462" class="small">External Shuffle Service keeps</text>
+  <text x="632" y="480" class="small">shuffle files alive after the</text>
+  <text x="632" y="498" class="small">executor is gone.</text>
+
+  <!-- Driver to executors arrows -->
+  <line x1="150" y1="232" x2="150" y2="288" class="arrow"/>
+  <line x1="150" y1="232" x2="460" y2="288" class="arrow"/>
+  <line x1="150" y1="232" x2="755" y2="288" class="arrow"/>
+</svg>

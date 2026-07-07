@@ -1,0 +1,146 @@
+<svg viewBox="0 0 900 720" xmlns="http://www.w3.org/2000/svg" font-family="monospace" font-size="11">
+  <rect width="900" height="720" fill="#0F1117"/>
+
+  <!-- Title -->
+  <text x="450" y="28" fill="#E2E8F0" font-size="14" font-weight="bold" text-anchor="middle" font-family="Arial">Spark Industry Case Studies — Key Numbers &amp; Patterns</text>
+  <text x="450" y="44" fill="#64748B" font-size="9" text-anchor="middle" font-family="Arial">Uber · AWS · LiveRamp · Pinterest · Netflix · Robinhood · LinkedIn · Onehouse — 2022–2026</text>
+
+  <!-- ── ROW 1 ── -->
+
+  <!-- [A] Uber RSS — x=10, y=55, w=275, h=170 -->
+  <rect x="10" y="55" width="275" height="170" rx="5" fill="#1E2433" stroke="#F59E0B" stroke-width="1.5"/>
+  <rect x="10" y="55" width="275" height="24" rx="5" fill="#92400E"/>
+  <rect x="10" y="67" width="275" height="12" fill="#92400E"/>
+  <text x="147" y="71" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[A] Uber RSS — Jul 2022</text>
+  <text x="22" y="95"  fill="#94A3B8">Scale: 10,000+ nodes, 95% analytics</text>
+  <text x="22" y="111" fill="#94A3B8">compute = Spark, 100s PB/day</text>
+  <text x="22" y="129" fill="#FCD34D">SSD wear: designed 3 yrs → fails 6 mo</text>
+  <text x="22" y="145" fill="#FCD34D">Disk I/O: 2–3x over DWPD spec</text>
+  <text x="22" y="161" fill="#F87171">HDFS plugin tried: +2–5x latency</text>
+  <text x="22" y="177" fill="#F87171">Streaming server tried: +1.5–3x latency</text>
+  <text x="22" y="193" fill="#6EE7B7">RSS fix: 400 nodes, 80vC 384GB 16TB NVMe</text>
+  <text x="22" y="209" fill="#6EE7B7">Result: local-shuffle parity, sometimes faster</text>
+
+  <!-- [B] AWS Skew — x=295, y=55, w=275, h=170 -->
+  <rect x="295" y="55" width="275" height="170" rx="5" fill="#1E2433" stroke="#3B82F6" stroke-width="1.5"/>
+  <rect x="295" y="55" width="275" height="24" rx="5" fill="#1D4ED8"/>
+  <rect x="295" y="67" width="275" height="12" fill="#1D4ED8"/>
+  <text x="432" y="71" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[B] AWS Glue Skew — Oct 2024</text>
+  <text x="307" y="95"  fill="#94A3B8">Glue metrics: glue.driver.skewness.job</text>
+  <text x="307" y="111" fill="#94A3B8">and glue.driver.skewness.stage</text>
+  <text x="307" y="129" fill="#FCD34D">Skew signal: Max=460 MiB shuffle write</text>
+  <text x="307" y="145" fill="#FCD34D">vs 75th pctile &lt;50 MiB (10x ratio)</text>
+  <text x="307" y="161" fill="#FCD34D">Task duration: Max=46s vs Median=2s</text>
+  <text x="307" y="177" fill="#6EE7B7">Detection: abs(size-avg) &gt; 2*stddev</text>
+  <text x="307" y="193" fill="#6EE7B7">Fix options: salting (num_salts=3),</text>
+  <text x="307" y="209" fill="#6EE7B7">broadcast, incremental aggregation</text>
+
+  <!-- [C] LiveRamp — x=580, y=55, w=310, h=170 -->
+  <rect x="580" y="55" width="310" height="170" rx="5" fill="#1E2433" stroke="#8B5CF6" stroke-width="1.5"/>
+  <rect x="580" y="55" width="310" height="24" rx="5" fill="#6D28D9"/>
+  <rect x="580" y="67" width="310" height="12" fill="#6D28D9"/>
+  <text x="735" y="71" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[C] LiveRamp RSS Adoption — Sep 2024</text>
+  <text x="592" y="95"  fill="#94A3B8">Scale: petabytes/day, Uber RSS out-of-box</text>
+  <text x="592" y="111" fill="#FCD34D">Savings: $2.4 million/year</text>
+  <text x="592" y="127" fill="#FCD34D">Model: 2 clusters (shuffle + compute)</text>
+  <text x="592" y="143" fill="#FCD34D">Scale independently: disk vs CPU needs</text>
+  <text x="592" y="159" fill="#F87171">Risk: preempted node → RSS kills job</text>
+  <text x="592" y="175" fill="#F87171">Risk: cleanup timing → read errors or cost</text>
+  <text x="592" y="191" fill="#6EE7B7">Config: increase fault-tolerance for preemption</text>
+  <text x="592" y="207" fill="#94A3B8">ZooKeeper tracks shuffle server liveness</text>
+
+  <!-- ── ROW 2 ── -->
+
+  <!-- [E] Pinterest — x=10, y=237, w=275, h=200 -->
+  <rect x="10" y="237" width="275" height="200" rx="5" fill="#1E2433" stroke="#EC4899" stroke-width="1.5"/>
+  <rect x="10" y="237" width="275" height="24" rx="5" fill="#9D174D"/>
+  <rect x="10" y="249" width="275" height="12" fill="#9D174D"/>
+  <text x="147" y="253" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[E] Pinterest OOM — Feb 2026</text>
+  <text x="22" y="277" fill="#94A3B8">Stack: K8s, Spark 3.2→3.5, Celeborn</text>
+  <text x="22" y="293" fill="#94A3B8">shuffle, Yunikorn, Gluten+Velox</text>
+  <text x="22" y="311" fill="#FCD34D">Scale: 90k+ jobs/day, 100s PB shuffle</text>
+  <text x="22" y="327" fill="#FCD34D">OOM failure rate: 4.6% of all jobs</text>
+  <text x="22" y="343" fill="#F87171">Root cause: memory bound clusters</text>
+  <text x="22" y="359" fill="#6EE7B7">Fix: tune for P90, retry OOMs on 2x/3x/4x</text>
+  <text x="22" y="375" fill="#6EE7B7">Step 1: double cpus_per_task (no new executor)</text>
+  <text x="22" y="391" fill="#6EE7B7">Step 2: launch larger executor (3x memory)</text>
+  <text x="22" y="407" fill="#6EE7B7">Example: 4GB task → retry at 12GB (3x)</text>
+  <text x="22" y="423" fill="#6EE7B7">Result: 96% reduction in OOM failures</text>
+
+  <!-- [G] Robinhood — x=295, y=237, w=275, h=200 -->
+  <rect x="295" y="237" width="275" height="200" rx="5" fill="#1E2433" stroke="#10B981" stroke-width="1.5"/>
+  <rect x="295" y="237" width="275" height="24" rx="5" fill="#065F46"/>
+  <rect x="295" y="249" width="275" height="12" fill="#065F46"/>
+  <text x="432" y="253" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[G] Robinhood Batch Platform — Feb 2024</text>
+  <text x="307" y="277" fill="#94A3B8">V1: Spark on Hadoop YARN + Airflow</text>
+  <text x="307" y="293" fill="#94A3B8">V2: Spark + K8s + JMS control plane</text>
+  <text x="307" y="311" fill="#FCD34D">Hudi layer: 10,000+ CDC data sources</text>
+  <text x="307" y="327" fill="#FCD34D">multi-petabyte streams (Onehouse writeup)</text>
+  <text x="307" y="343" fill="#F87171">V1 pain: per-cluster UIs, dev gateway SSH</text>
+  <text x="307" y="359" fill="#F87171">V1 pain: manual multi-cluster management</text>
+  <text x="307" y="375" fill="#6EE7B7">JMS: smart routing by cluster health,</text>
+  <text x="307" y="391" fill="#6EE7B7">workload type, retry history</text>
+  <text x="307" y="407" fill="#6EE7B7">JMS: dynamic CPU/memory config via</text>
+  <text x="307" y="423" fill="#6EE7B7">internal dynamic config system</text>
+
+  <!-- [H] LinkedIn — x=580, y=237, w=310, h=200 -->
+  <rect x="580" y="237" width="310" height="200" rx="5" fill="#1E2433" stroke="#64748B" stroke-width="1.5"/>
+  <rect x="580" y="237" width="310" height="24" rx="5" fill="#334155"/>
+  <rect x="580" y="249" width="310" height="12" fill="#334155"/>
+  <text x="735" y="253" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[H] LinkedIn Deps — 2023</text>
+  <text x="592" y="277" fill="#94A3B8">Scale: ~100,000 Spark apps/day on YARN</text>
+  <text x="592" y="293" fill="#94A3B8">Spark = primary compute for DW, DS, ML,</text>
+  <text x="592" y="309" fill="#94A3B8">A/B testing, metrics reporting</text>
+  <text x="592" y="327" fill="#FCD34D">Problem: JAR upload on every job submission</text>
+  <text x="592" y="343" fill="#FCD34D">Fix: shared dependency cache across jobs</text>
+  <text x="592" y="359" fill="#6EE7B7">Result: 9.4 min → 5.5 min median runtime</text>
+  <text x="592" y="375" fill="#6EE7B7">= 40% runtime reduction (small-medium jobs)</text>
+  <text x="592" y="391" fill="#6EE7B7">Anti-abuse models refresh more frequently</text>
+  <text x="592" y="407" fill="#94A3B8">Note: blog behind robots.txt; numbers from</text>
+  <text x="592" y="423" fill="#94A3B8">search snippet (verify directly)</text>
+
+  <!-- ── ROW 3 ── -->
+
+  <!-- [F] Netflix — x=10, y=449, w=275, h=155 -->
+  <rect x="10" y="449" width="275" height="155" rx="5" fill="#1E2433" stroke="#F87171" stroke-width="1.5"/>
+  <rect x="10" y="449" width="275" height="24" rx="5" fill="#991B1B"/>
+  <rect x="10" y="461" width="275" height="12" fill="#991B1B"/>
+  <text x="147" y="465" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[F] Netflix AutoOptimize — Dec 2020</text>
+  <text x="22" y="489" fill="#94A3B8">Table format: Apache Iceberg</text>
+  <text x="22" y="505" fill="#94A3B8">Relies on: snapshot + atomic ops for safety</text>
+  <text x="22" y="521" fill="#FCD34D">AutoOptimize actors: pool of long-running</text>
+  <text x="22" y="537" fill="#FCD34D">Spark jobs, OODA-loop decision model</text>
+  <text x="22" y="553" fill="#6EE7B7">AutoAnalyze: "What-If" + heuristics to find</text>
+  <text x="22" y="569" fill="#6EE7B7">best target file size, clustering params</text>
+  <text x="22" y="585" fill="#6EE7B7">Benefit: single solution, no per-table ETL</text>
+
+  <!-- [I] Onehouse — x=295, y=449, w=275, h=155 -->
+  <rect x="295" y="449" width="275" height="155" rx="5" fill="#1E2433" stroke="#A78BFA" stroke-width="1.5"/>
+  <rect x="295" y="449" width="275" height="24" rx="5" fill="#5B21B6"/>
+  <rect x="295" y="461" width="275" height="12" fill="#5B21B6"/>
+  <text x="432" y="465" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">[I] Onehouse Cost Analyzer — Sep 2025</text>
+  <text x="307" y="489" fill="#94A3B8">Analysis of 100s of prod Spark workloads</text>
+  <text x="307" y="505" fill="#FCD34D">Compute waste: 30–70% observed</text>
+  <text x="307" y="521" fill="#FCD34D">10 executors × 32 cores: waste = 96–224 cores</text>
+  <text x="307" y="537" fill="#FCD34D">Global Spark spend: tens of billions/yr</text>
+  <text x="307" y="553" fill="#F87171">Hudi vs Iceberg: different opt strategies —</text>
+  <text x="307" y="569" fill="#F87171">"what works for Hudi upserts may be</text>
+  <text x="307" y="585" fill="#F87171">counterproductive for Iceberg merges"</text>
+
+  <!-- Summary Row — x=580, y=449, w=310, h=155 -->
+  <rect x="580" y="449" width="310" height="155" rx="5" fill="#1E2433" stroke="#FCD34D" stroke-width="1.5"/>
+  <rect x="580" y="449" width="310" height="24" rx="5" fill="#78350F"/>
+  <rect x="580" y="461" width="310" height="12" fill="#78350F"/>
+  <text x="735" y="465" fill="#FFF" font-size="11" font-weight="bold" text-anchor="middle" font-family="Arial">Cross-Company Numbers at a Glance</text>
+  <text x="592" y="489" fill="#6EE7B7">LiveRamp RSS:     $2.4M saved/year</text>
+  <text x="592" y="505" fill="#6EE7B7">Pinterest OOM:    96% reduction</text>
+  <text x="592" y="521" fill="#6EE7B7">LinkedIn deps:    40% runtime cut</text>
+  <text x="592" y="537" fill="#FCD34D">Onehouse waste:   30–70% compute wasted</text>
+  <text x="592" y="553" fill="#FCD34D">AWS skew signal:  Max=10x 75th pctile</text>
+  <text x="592" y="569" fill="#FCD34D">Uber SSD:         3yr design → 6mo reality</text>
+  <text x="592" y="585" fill="#94A3B8">Pinterest:        4.6% job failures = OOM</text>
+
+  <!-- ── FOOTER ── -->
+  <text x="450" y="618" fill="#475569" font-size="8" text-anchor="middle" font-family="Arial">⚠️ Microsoft [D] article body inaccessible (JS wall) — metadata only. All other sources fully fetched. Numbers are exact quotes.</text>
+  <text x="450" y="632" fill="#475569" font-size="8" text-anchor="middle" font-family="Arial">Netflix [F] = Dec 2020. LinkedIn [H] = numbers from search snippet; verify via direct read.</text>
+</svg>

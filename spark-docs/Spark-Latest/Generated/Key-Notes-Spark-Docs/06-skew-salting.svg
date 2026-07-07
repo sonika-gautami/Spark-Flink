@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 540" font-family="Helvetica, Arial, sans-serif">
+  <style>
+    .title { font-size: 18px; font-weight: bold; fill: #1A237E; }
+    .h2 { font-size: 14px; font-weight: bold; fill: #0D47A1; }
+    .label { font-size: 13px; fill: #212121; }
+    .small { font-size: 11px; fill: #424242; }
+    .mono { font-size: 11px; font-family: "Courier New", monospace; fill: #1B5E20; }
+    .bar-bad { fill: #EF5350; stroke: #C62828; }
+    .bar-ok { fill: #66BB6A; stroke: #2E7D32; }
+    .axis { stroke: #424242; stroke-width: 1; }
+    .panel { fill: #FFFFFF; stroke: #1565C0; stroke-width: 2; }
+  </style>
+
+  <text x="460" y="28" text-anchor="middle" class="title">Data Skew  —  Before vs After Salting</text>
+  <text x="460" y="50" text-anchor="middle" class="small">Real example: key "A" dominates → straggler task</text>
+
+  <!-- Before panel -->
+  <rect x="40" y="75" width="400" height="320" rx="8" class="panel"/>
+  <text x="240" y="100" text-anchor="middle" class="h2">BEFORE  —  task durations</text>
+  <text x="240" y="118" text-anchor="middle" class="small">Hot key concentrates rows on one partition</text>
+
+  <!-- Axes -->
+  <line x1="80" y1="350" x2="420" y2="350" class="axis"/>
+  <line x1="80" y1="140" x2="80" y2="350" class="axis"/>
+  <text x="65" y="145" class="small" text-anchor="end">high</text>
+  <text x="65" y="250" class="small" text-anchor="end">─</text>
+  <text x="65" y="350" class="small" text-anchor="end">0</text>
+  <text x="240" y="372" text-anchor="middle" class="small">Tasks (partitions)  →</text>
+
+  <!-- Bars: 1 huge + 13 tiny -->
+  <rect x="90" y="145" width="22" height="205" class="bar-bad"/>
+  <text x="101" y="385" text-anchor="middle" class="small">A</text>
+  <rect x="115" y="335" width="22" height="15" class="bar-ok"/>
+  <rect x="140" y="333" width="22" height="17" class="bar-ok"/>
+  <rect x="165" y="335" width="22" height="15" class="bar-ok"/>
+  <rect x="190" y="334" width="22" height="16" class="bar-ok"/>
+  <rect x="215" y="335" width="22" height="15" class="bar-ok"/>
+  <rect x="240" y="336" width="22" height="14" class="bar-ok"/>
+  <rect x="265" y="335" width="22" height="15" class="bar-ok"/>
+  <rect x="290" y="334" width="22" height="16" class="bar-ok"/>
+  <rect x="315" y="335" width="22" height="15" class="bar-ok"/>
+  <rect x="340" y="336" width="22" height="14" class="bar-ok"/>
+  <rect x="365" y="335" width="22" height="15" class="bar-ok"/>
+  <rect x="390" y="334" width="22" height="16" class="bar-ok"/>
+
+  <!-- Annotation -->
+  <text x="240" y="408" text-anchor="middle" class="small" fill="#C62828">Stage time = max(task duration). One straggler dominates total time</text>
+  <text x="240" y="425" text-anchor="middle" class="small" fill="#C62828">Single executor OOM risk if hot key grows further</text>
+
+  <!-- After panel -->
+  <rect x="480" y="75" width="400" height="320" rx="8" class="panel"/>
+  <text x="680" y="100" text-anchor="middle" class="h2">AFTER AQE skew split</text>
+  <text x="680" y="118" text-anchor="middle" class="small">Skewed partition split into N sub-partitions</text>
+
+  <!-- Axes -->
+  <line x1="520" y1="350" x2="860" y2="350" class="axis"/>
+  <line x1="520" y1="140" x2="520" y2="350" class="axis"/>
+  <text x="505" y="145" class="small" text-anchor="end">high</text>
+  <text x="505" y="250" class="small" text-anchor="end">─</text>
+  <text x="505" y="350" class="small" text-anchor="end">0</text>
+  <text x="680" y="372" text-anchor="middle" class="small">Tasks (partitions)  →</text>
+
+  <!-- Bars: 14 even (~ 30 s) -->
+  <rect x="530" y="290" width="22" height="60" class="bar-ok"/>
+  <rect x="555" y="285" width="22" height="65" class="bar-ok"/>
+  <rect x="580" y="290" width="22" height="60" class="bar-ok"/>
+  <rect x="605" y="295" width="22" height="55" class="bar-ok"/>
+  <rect x="630" y="288" width="22" height="62" class="bar-ok"/>
+  <rect x="655" y="290" width="22" height="60" class="bar-ok"/>
+  <rect x="680" y="287" width="22" height="63" class="bar-ok"/>
+  <rect x="705" y="292" width="22" height="58" class="bar-ok"/>
+  <rect x="730" y="290" width="22" height="60" class="bar-ok"/>
+  <rect x="755" y="289" width="22" height="61" class="bar-ok"/>
+  <rect x="780" y="291" width="22" height="59" class="bar-ok"/>
+  <rect x="805" y="290" width="22" height="60" class="bar-ok"/>
+  <rect x="830" y="292" width="22" height="58" class="bar-ok"/>
+
+  <text x="680" y="408" text-anchor="middle" class="small" fill="#2E7D32">All tasks balanced; stage time ≈ time of one task</text>
+  <text x="680" y="425" text-anchor="middle" class="small" fill="#2E7D32">Other side rows replicated to match split partitions</text>
+
+  <rect x="40" y="420" width="840" height="110" rx="8" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+  <text x="52" y="442" class="h2">Spark 4.1.1 AQE skew join  (sql-performance-tuning.html)</text>
+  <text x="52" y="462" class="mono">spark.sql.adaptive.enabled                                  = true  (since 3.2)</text>
+  <text x="52" y="478" class="mono">spark.sql.adaptive.skewJoin.enabled                         = true</text>
+  <text x="52" y="494" class="mono">spark.sql.adaptive.skewJoin.skewedPartitionFactor           = 5.0</text>
+  <text x="52" y="510" class="mono">spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes = 256 MB</text>
+  <text x="52" y="526" class="small">"Spark dynamically handles skew in sort-merge join by splitting (and replicating if needed) skewed partitions."</text>
+</svg>

@@ -12,13 +12,13 @@ import org.apache.spark.sql.streaming.Trigger
  *
  * ── Architecture ──────────────────────────────────────────────────────────────
  *
- *  ┌──────────────────────────────────────────────────────────────────────────┐
- *  │  rate source (1 000 rows/s)  ──►  writeStream.foreachBatch              │
- *  │                                       │                                  │
- *  │                                       ├─ BroadcastJoinDemo.run()         │
- *  │                                       ├─ CoalescePartitionsDemo.run()    │
- *  │                                       └─ SkewJoinDemo.run()              │
- *  └──────────────────────────────────────────────────────────────────────────┘
+ * ┌──────────────────────────────────────────────────────────────────────────┐
+ * │  rate source (1 000 rows/s)  ──►  writeStream.foreachBatch              │
+ * │                                       │                                  │
+ * │                                       ├─ BroadcastJoinDemo.run()         │
+ * │                                       ├─ CoalescePartitionsDemo.run()    │
+ * │                                       └─ SkewJoinDemo.run()              │
+ * └──────────────────────────────────────────────────────────────────────────┘
  *
  * The rate source keeps the streaming query alive so the Spark UI stays up.
  * foreachBatch fires on every micro-batch and runs the three AQE batch queries
@@ -32,13 +32,13 @@ import org.apache.spark.sql.streaming.Trigger
  * foreachBatch and AQE (Trigger.Continuous does not support foreachBatch).
  *
  * ── How to run ────────────────────────────────────────────────────────────────
- *   sbt run
- *   (or)
- *   sbt assembly && java -jar target/scala-2.13/spark-aqe-demo-*-assembly.jar
+ * sbt run
+ * (or)
+ * sbt assembly && java -jar target/scala-2.13/spark-aqe-demo-*-assembly.jar
  *
  * ── URLs printed on startup ───────────────────────────────────────────────────
- *   Spark UI:   http://localhost:4040
- *   Prometheus: http://localhost:8090/metrics
+ * Spark UI:   http://localhost:4040
+ * Prometheus: http://localhost:8090/metrics
  */
 object AQEDemoJob extends LazyLogging {
 
@@ -47,12 +47,15 @@ object AQEDemoJob extends LazyLogging {
     val cfg   = AppConfig.load()
     val spark = SparkSessionBuilder.build(cfg)
 
-    // ── Print access URLs ──────────────────────────────────────────────────
-    val banner = "=" * 70
+    // ── Start Prometheus — find a free port starting from cfg.metricsPort ──
+    val (metricsServer, metricsPort) = DemoMetricsRegistry.startServer(cfg.metricsPort)
+
+    // ── Print actual URLs (Spark auto-increments UI port on conflict) ──────
+    val sparkUiUrl = spark.sparkContext.uiWebUrl.getOrElse(s"http://localhost:${cfg.sparkUiPort} (UI disabled)")
+    val banner     = "=" * 70
     println(banner)
-    println(s"  Spark UI        →  http://localhost:${cfg.sparkUiPort}")
-    println(s"  Spark UI (alt)  →  http://localhost:${cfg.sparkUiPort + 1}  (if 4040 was taken)")
-    println(s"  Prometheus      →  http://localhost:${cfg.metricsPort}/metrics")
+    println(s"  Spark UI   →  $sparkUiUrl")
+    println(s"  Prometheus →  http://localhost:$metricsPort/metrics")
     println(banner)
     println()
     println("  AQE effects to look for in the SQL tab:")
@@ -62,9 +65,6 @@ object AQEDemoJob extends LazyLogging {
     println()
     println(banner)
     println()
-
-    // ── Start Prometheus HTTP server ───────────────────────────────────────
-    val metricsServer = DemoMetricsRegistry.startServer(cfg.metricsPort)
 
     // ── Register streaming listener BEFORE starting any queries ───────────
     spark.streams.addListener(new AQEStreamingListener())

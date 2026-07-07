@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" font-family="Helvetica, Arial, sans-serif">
+  <style>
+    .title { font-size: 18px; font-weight: bold; fill: #1A237E; }
+    .h2 { font-size: 14px; font-weight: bold; fill: #0D47A1; }
+    .label { font-size: 13px; fill: #212121; }
+    .small { font-size: 11px; fill: #424242; }
+    .mono { font-size: 11px; font-family: "Courier New", monospace; fill: #1B5E20; }
+    .mapper { fill: #E3F2FD; stroke: #1565C0; stroke-width: 1.5; }
+    .reducer { fill: #E8F5E9; stroke: #2E7D32; stroke-width: 1.5; }
+    .disk { fill: #FFE0B2; stroke: #E65100; stroke-width: 1.5; }
+    .spill { fill: #FFCDD2; stroke: #C62828; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .arrow { stroke: #1565C0; stroke-width: 1.5; fill: none; marker-end: url(#a4); }
+    .arrow-red { stroke: #C62828; stroke-width: 1.5; fill: none; marker-end: url(#ared); }
+    .arrow-fetch { stroke: #2E7D32; stroke-width: 1.5; fill: none; marker-end: url(#agreen); }
+  </style>
+  <defs>
+    <marker id="a4" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#1565C0"/>
+    </marker>
+    <marker id="ared" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#C62828"/>
+    </marker>
+    <marker id="agreen" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#2E7D32"/>
+    </marker>
+  </defs>
+
+  <text x="460" y="28" text-anchor="middle" class="title">Shuffle Mechanics  —  Map Side  →  Network  →  Reduce Side</text>
+  <text x="460" y="50" text-anchor="middle" class="small">Triggered by wide transformations: groupBy, reduceByKey, join, distinct, repartition</text>
+
+  <!-- Map side header -->
+  <text x="150" y="90" text-anchor="middle" class="h2">MAP SIDE  (stage N)</text>
+  <text x="460" y="90" text-anchor="middle" class="h2">NETWORK</text>
+  <text x="770" y="90" text-anchor="middle" class="h2">REDUCE SIDE  (stage N+1)</text>
+
+  <!-- Mapper 1 -->
+  <rect x="40" y="110" width="220" height="100" rx="6" class="mapper"/>
+  <text x="150" y="132" text-anchor="middle" class="label">Mapper task on Executor A</text>
+  <text x="52" y="152" class="small">1. Read partition</text>
+  <text x="52" y="170" class="small">2. Compute partition_id = hash(k) % P</text>
+  <text x="52" y="188" class="small">3. Serialize records into in-memory buffer</text>
+  <text x="52" y="206" class="small">4. Sort/bucket by partition_id</text>
+
+  <!-- Mapper 2 -->
+  <rect x="40" y="230" width="220" height="100" rx="6" class="mapper"/>
+  <text x="150" y="252" text-anchor="middle" class="label">Mapper task on Executor B</text>
+  <text x="52" y="272" class="small">Same flow, in parallel.</text>
+  <text x="52" y="290" class="small">If buffer fills before task ends:</text>
+  <text x="52" y="308" class="small">  • SPILL serialized chunk to disk</text>
+  <text x="52" y="326" class="small">  • Multiple spill files later merged</text>
+
+  <!-- Spill warning -->
+  <rect x="40" y="350" width="220" height="60" rx="6" class="spill"/>
+  <text x="150" y="370" text-anchor="middle" class="label">Spill (memory)  /  Spill (disk)</text>
+  <text x="52" y="390" class="small">Visible in Spark UI as bytes spilled.</text>
+  <text x="52" y="404" class="small">Caused by insufficient execution memory.</text>
+
+  <!-- Local disk shuffle files -->
+  <rect x="290" y="160" width="160" height="100" rx="6" class="disk"/>
+  <text x="370" y="182" text-anchor="middle" class="label">Shuffle files</text>
+  <text x="370" y="200" text-anchor="middle" class="small">(spark.local.dir)</text>
+  <text x="298" y="220" class="small">One file per (mapper × partition)</text>
+  <text x="298" y="236" class="small">+ index file. Written, then</text>
+  <text x="298" y="252" class="small">served by ESS.</text>
+
+  <line x1="260" y1="160" x2="285" y2="180" class="arrow"/>
+  <line x1="260" y1="280" x2="285" y2="220" class="arrow"/>
+
+  <!-- ESS / fetch -->
+  <rect x="290" y="290" width="160" height="80" rx="6" fill="#FFF8E1" stroke="#FBC02D" stroke-width="1.5"/>
+  <text x="370" y="312" text-anchor="middle" class="label">External Shuffle</text>
+  <text x="370" y="328" text-anchor="middle" class="label">Service (ESS)</text>
+  <text x="298" y="346" class="small">Auxiliary daemon on each</text>
+  <text x="298" y="362" class="small">node; serves files even if</text>
+  <text x="298" y="378" class="small">executor died.</text>
+
+  <line x1="450" y1="200" x2="540" y2="180" class="arrow-fetch"/>
+  <line x1="450" y1="330" x2="540" y2="290" class="arrow-fetch"/>
+  <text x="495" y="170" text-anchor="middle" class="small" fill="#2E7D32">fetch over net</text>
+  <text x="495" y="252" text-anchor="middle" class="small" fill="#2E7D32">spark.reducer</text>
+  <text x="495" y="266" text-anchor="middle" class="small" fill="#2E7D32">.maxSizeInFlight</text>
+
+  <!-- Reducer 1 -->
+  <rect x="560" y="110" width="320" height="100" rx="6" class="reducer"/>
+  <text x="720" y="132" text-anchor="middle" class="label">Reducer task   (reads 1 shuffle partition)</text>
+  <text x="572" y="152" class="small">1. Fetch matching blocks from all mappers</text>
+  <text x="572" y="170" class="small">2. Merge / sort / aggregate</text>
+  <text x="572" y="188" class="small">3. Spills here too if memory tight</text>
+  <text x="572" y="206" class="small">4. Output to next stage or sink</text>
+
+  <!-- Reducer 2 -->
+  <rect x="560" y="230" width="320" height="100" rx="6" class="reducer"/>
+  <text x="720" y="252" text-anchor="middle" class="label">Reducer task (another partition)</text>
+  <text x="572" y="272" class="small">Default # reducers: spark.sql.shuffle.partitions = 200</text>
+  <text x="572" y="290" class="small">AQE coalesces small post-shuffle partitions</text>
+  <text x="572" y="308" class="small">(target = advisoryPartitionSizeInBytes, 64 MB)</text>
+  <text x="572" y="326" class="small">AQE splits skewed ones (factor 5×, &gt; 256 MB)</text>
+
+  <!-- Key insight box -->
+  <rect x="560" y="350" width="320" height="120" rx="6" fill="#FFFDE7" stroke="#FDD835" stroke-width="2"/>
+  <text x="572" y="372" class="h2">Cost contributors</text>
+  <text x="572" y="392" class="small">• Disk I/O  (write + read shuffle files)</text>
+  <text x="572" y="408" class="small">• Network I/O  (fetch blocks across executors)</text>
+  <text x="572" y="424" class="small">• Serialization / deserialization (Kryo &gt; Java)</text>
+  <text x="572" y="440" class="small">• Hash table build for groupBy / join</text>
+  <text x="572" y="458" class="small">• Sort merge for SortMergeJoin</text>
+
+  <!-- Bottom row: shuffle-free joins -->
+  <rect x="40" y="430" width="500" height="70" rx="6" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+  <text x="52" y="452" class="h2">Avoid shuffles when you can</text>
+  <text x="52" y="472" class="small">• Broadcast hash join (one side &lt; spark.sql.autoBroadcastJoinThreshold = 10 MB default)</text>
+  <text x="52" y="490" class="small">• Bucketed / partitioned tables → Storage Partition Join (no Exchange node)</text>
+</svg>

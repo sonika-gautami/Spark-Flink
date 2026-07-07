@@ -96,10 +96,17 @@ object DemoMetricsRegistry extends LazyLogging {
 
   // ── HTTP server ─────────────────────────────────────────────────────────────
 
-  def startServer(port: Int): HTTPServer = {
+  def startServer(preferredPort: Int): (HTTPServer, Int) = {
     DefaultExports.initialize()  // registers jvm_gc_*, jvm_memory_*, jvm_threads_*
-    val server = new HTTPServer(port)
-    logger.info(s"Prometheus metrics server started — http://localhost:$port/metrics")
-    server
+    // Try preferred port, then increment until a free one is found.
+    val (server, boundPort) = Iterator.from(preferredPort)
+      .map { p =>
+        try Some(new HTTPServer(p) -> p)
+        catch { case _: java.net.BindException => None }
+      }
+      .collectFirst { case Some(x) => x }
+      .get
+    logger.info(s"Prometheus metrics server started — http://localhost:$boundPort/metrics")
+    (server, boundPort)
   }
 }

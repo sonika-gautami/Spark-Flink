@@ -6,3 +6,7 @@
 *.iml
 SampleSparkStructuredStream/src/main/resources/op/
 SampleSparkStructuredStream/src/main/resources/outputDir/
+
+**/.aiassistant/
+**/.claire/
+**/.claude/

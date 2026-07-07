@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" font-family="Helvetica, Arial, sans-serif">
+  <style>
+    .title { font-size: 18px; font-weight: bold; fill: #1A237E; }
+    .h2 { font-size: 14px; font-weight: bold; fill: #0D47A1; }
+    .label { font-size: 13px; fill: #212121; }
+    .small { font-size: 11px; fill: #424242; }
+    .mono { font-size: 11px; font-family: "Courier New", monospace; fill: #1B5E20; }
+    .plan { fill: #E3F2FD; stroke: #1565C0; stroke-width: 1.5; }
+    .runtime { fill: #FFF8E1; stroke: #F57F17; stroke-width: 1.5; }
+    .out { fill: #E8F5E9; stroke: #2E7D32; stroke-width: 1.5; }
+    .arrow { stroke: #424242; stroke-width: 1.5; fill: none; marker-end: url(#aqe); }
+  </style>
+  <defs>
+    <marker id="aqe" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#424242"/>
+    </marker>
+  </defs>
+
+  <text x="460" y="28" text-anchor="middle" class="title">Adaptive Query Execution  (AQE, Spark 3.0+, default-on since 3.2)</text>
+  <text x="460" y="50" text-anchor="middle" class="small">"Re-optimize the query plan in the middle of query execution, based on accurate runtime statistics"</text>
+
+  <!-- Static plan -->
+  <rect x="40" y="75" width="280" height="140" rx="8" class="plan"/>
+  <text x="180" y="98" text-anchor="middle" class="h2">Static Catalyst plan</text>
+  <text x="52" y="120" class="small">Built from data-source + table stats.</text>
+  <text x="52" y="138" class="small">Often wrong because:</text>
+  <text x="52" y="156" class="small">• stats missing / stale</text>
+  <text x="52" y="174" class="small">• collecting them is expensive</text>
+  <text x="52" y="192" class="small">• UDFs hide selectivity</text>
+  <text x="52" y="208" class="small">• filter outputs unpredictable</text>
+
+  <line x1="320" y1="145" x2="365" y2="145" class="arrow"/>
+
+  <!-- Execute up to shuffle -->
+  <rect x="365" y="75" width="200" height="140" rx="8" class="plan"/>
+  <text x="465" y="98" text-anchor="middle" class="h2">Run stage 1</text>
+  <text x="377" y="120" class="small">Execute up to next</text>
+  <text x="377" y="138" class="small">ShuffleExchange.</text>
+  <text x="377" y="158" class="small">Collect map output</text>
+  <text x="377" y="176" class="small">statistics: size per</text>
+  <text x="377" y="194" class="small">partition, total rows.</text>
+
+  <line x1="565" y1="145" x2="610" y2="145" class="arrow"/>
+
+  <!-- Re-optimize -->
+  <rect x="610" y="75" width="270" height="140" rx="8" class="runtime"/>
+  <text x="745" y="98" text-anchor="middle" class="h2">AQE re-optimize</text>
+  <text x="622" y="118" class="small">With real runtime stats, decide:</text>
+  <text x="622" y="138" class="small">• Coalesce small post-shuffle parts</text>
+  <text x="622" y="156" class="small">  → AdvisoryPartitionSize 64MB</text>
+  <text x="622" y="174" class="small">• Convert SMJ → BroadcastHashJoin</text>
+  <text x="622" y="192" class="small">• Convert SMJ → ShuffledHashJoin</text>
+  <text x="622" y="210" class="small">• Split skewed partitions</text>
+
+  <line x1="745" y1="220" x2="745" y2="260" class="arrow"/>
+
+  <!-- Output: split skew + coalesce -->
+  <rect x="40" y="260" width="840" height="160" rx="8" class="out"/>
+  <text x="460" y="285" text-anchor="middle" class="h2">Resulting actions in next stage</text>
+
+  <text x="52" y="312" class="label">1. Coalesce Partitions</text>
+  <text x="52" y="330" class="small">spark.sql.adaptive.coalescePartitions.enabled = true</text>
+  <text x="52" y="346" class="small">Initial shuffle.partitions can be HIGH (e.g. 2000);</text>
+  <text x="52" y="362" class="small">AQE merges contiguous small ones to ≈ 64 MB each.</text>
+
+  <text x="320" y="312" class="label">2. Skew Join Split</text>
+  <text x="320" y="330" class="small">spark.sql.adaptive.skewJoin.enabled = true</text>
+  <text x="320" y="346" class="small">Partition skewed if size &gt; 5× median AND &gt; 256 MB.</text>
+  <text x="320" y="362" class="small">Split into sub-partitions; replicate other side.</text>
+
+  <text x="600" y="312" class="label">3. Join strategy switch</text>
+  <text x="600" y="330" class="small">After shuffle, if one side &lt; broadcast threshold,</text>
+  <text x="600" y="346" class="small">re-plan as BroadcastHashJoin (saves a shuffle).</text>
+  <text x="600" y="362" class="small">localShuffleReader.enabled = true reads locally.</text>
+
+  <text x="52" y="394" class="label">Detect in Spark UI:</text>
+  <text x="52" y="410" class="small">SQL tab → look for "AdaptiveSparkPlan" root node; "CustomShuffleReader (Coalesced)"; "SortMergeJoin (isSkew = true)"</text>
+
+  <!-- Numbers panel -->
+  <rect x="40" y="440" width="840" height="105" rx="8" fill="#FFFDE7" stroke="#FDD835" stroke-width="2"/>
+  <text x="52" y="462" class="h2">From Spark 4.1.1 sql-performance-tuning.html</text>
+  <text x="52" y="482" class="small">"Adaptive Query Execution (AQE) is an optimization technique in Spark SQL that makes use of the runtime statistics</text>
+  <text x="52" y="500" class="small">to choose the most efficient query execution plan, which is enabled by default since Apache Spark 3.2.0."</text>
+  <text x="52" y="522" class="small">"Spark SQL can turn on and off AQE by spark.sql.adaptive.enabled as an umbrella configuration."</text>
+  <text x="52" y="540" class="small">No quantitative benchmark numbers are published in Spark's own documentation.</text>
+</svg>

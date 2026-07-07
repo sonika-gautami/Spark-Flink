@@ -1,5 +1,0 @@
-Spark-Jobs not starting:
-
-    Resolution:
-    - Spark Configurations
-    - Requested more resources than cluster has curretly in free state

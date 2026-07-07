@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" font-family="Helvetica, Arial, sans-serif">
+  <style>
+    .title { font-size: 18px; font-weight: bold; fill: #1A237E; }
+    .h2 { font-size: 14px; font-weight: bold; fill: #0D47A1; }
+    .label { font-size: 13px; fill: #212121; }
+    .small { font-size: 11px; fill: #424242; }
+    .mono { font-size: 11px; font-family: "Courier New", monospace; fill: #1B5E20; }
+    .app { fill: #E1F5FE; stroke: #0277BD; stroke-width: 2; }
+    .job { fill: #E3F2FD; stroke: #1565C0; stroke-width: 2; }
+    .stage { fill: #E8F5E9; stroke: #2E7D32; stroke-width: 2; }
+    .task { fill: #FFF8E1; stroke: #F57F17; stroke-width: 1.5; }
+    .shuffle { fill: #FFEBEE; stroke: #C62828; stroke-width: 2; stroke-dasharray: 6 4; }
+    .arrow { stroke: #424242; stroke-width: 1.5; fill: none; marker-end: url(#a3); }
+  </style>
+  <defs>
+    <marker id="a3" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#424242"/>
+    </marker>
+  </defs>
+
+  <text x="460" y="28" text-anchor="middle" class="title">Spark Execution Hierarchy  —  Application › Job › Stage › Task</text>
+
+  <!-- Application -->
+  <rect x="40" y="60" width="840" height="80" rx="8" class="app"/>
+  <text x="60" y="85" class="h2">Application   (1 SparkContext / SparkSession)</text>
+  <text x="60" y="105" class="small">Lifetime: from sc start to sc.stop().  Has its own driver and pool of executors.</text>
+  <text x="60" y="125" class="small">Multiple jobs run inside it. Cluster manager isolates apps from each other.</text>
+
+  <!-- Job 1 -->
+  <rect x="40" y="160" width="400" height="380" rx="8" class="job"/>
+  <text x="60" y="185" class="h2">Job  =  1 Action</text>
+  <text x="60" y="205" class="small">Triggered by collect(), count(), save(), show()…</text>
+  <text x="60" y="223" class="mono">df.groupBy("k").count().write.parquet(...)</text>
+
+  <!-- Stage 1 -->
+  <rect x="60" y="245" width="180" height="130" rx="6" class="stage"/>
+  <text x="150" y="265" text-anchor="middle" class="h2">Stage 0</text>
+  <text x="150" y="282" text-anchor="middle" class="small">Narrow deps only</text>
+  <text x="150" y="298" text-anchor="middle" class="small">(map, filter, project)</text>
+  <rect x="75" y="310" width="40" height="22" class="task"/>
+  <text x="95" y="326" text-anchor="middle" class="small">T0</text>
+  <rect x="120" y="310" width="40" height="22" class="task"/>
+  <text x="140" y="326" text-anchor="middle" class="small">T1</text>
+  <rect x="165" y="310" width="40" height="22" class="task"/>
+  <text x="185" y="326" text-anchor="middle" class="small">T2</text>
+  <text x="150" y="354" text-anchor="middle" class="small">N tasks = N partitions</text>
+
+  <!-- Shuffle boundary -->
+  <line x1="240" y1="310" x2="290" y2="310" class="arrow" stroke="#C62828" stroke-dasharray="4 3"/>
+  <text x="265" y="298" text-anchor="middle" class="small" fill="#C62828">shuffle</text>
+
+  <!-- Stage 2 -->
+  <rect x="290" y="245" width="135" height="130" rx="6" class="stage"/>
+  <text x="357" y="265" text-anchor="middle" class="h2">Stage 1</text>
+  <text x="357" y="282" text-anchor="middle" class="small">After shuffle</text>
+  <text x="357" y="298" text-anchor="middle" class="small">groupBy / agg</text>
+  <rect x="302" y="310" width="40" height="22" class="task"/>
+  <text x="322" y="326" text-anchor="middle" class="small">T0</text>
+  <rect x="347" y="310" width="40" height="22" class="task"/>
+  <text x="367" y="326" text-anchor="middle" class="small">T1</text>
+  <text x="357" y="354" text-anchor="middle" class="small">= shuffle.partitions</text>
+
+  <text x="60" y="402" class="label">Stage boundaries =  wide transformations</text>
+  <text x="60" y="422" class="small">(groupByKey, reduceByKey, join, distinct, repartition)</text>
+  <text x="60" y="445" class="label">Inside a stage:</text>
+  <text x="60" y="463" class="small">• Narrow transforms are pipelined</text>
+  <text x="60" y="481" class="small">• Tungsten whole-stage codegen fuses operators</text>
+  <text x="60" y="499" class="small">  into one JVM method (no virtual dispatch).</text>
+  <text x="60" y="520" class="small">A task processes exactly 1 partition end-to-end.</text>
+
+  <!-- Right side: scheduling -->
+  <rect x="480" y="160" width="400" height="380" rx="8" fill="#FFFDE7" stroke="#FDD835" stroke-width="2"/>
+  <text x="500" y="185" class="h2">Scheduling flow</text>
+
+  <text x="500" y="212" class="label">1. User calls an action</text>
+  <text x="500" y="230" class="small">SparkContext.runJob → DAGScheduler.submitJob</text>
+
+  <text x="500" y="255" class="label">2. Catalyst builds + optimizes the plan</text>
+  <text x="500" y="273" class="small">Parsed → Analyzed → Optimized → Physical plan</text>
+  <text x="500" y="291" class="small">(rule-based + cost-based + AQE at runtime)</text>
+
+  <text x="500" y="316" class="label">3. DAGScheduler cuts DAG into stages</text>
+  <text x="500" y="334" class="small">Walks back from action; new stage at every</text>
+  <text x="500" y="352" class="small">ShuffleDependency boundary.</text>
+
+  <text x="500" y="377" class="label">4. TaskScheduler dispatches tasks</text>
+  <text x="500" y="395" class="small">One TaskSet per stage. Tasks scheduled with</text>
+  <text x="500" y="413" class="small">locality preference (PROCESS_LOCAL → NODE_LOCAL</text>
+  <text x="500" y="431" class="small">→ RACK_LOCAL → ANY). Wait timeout configurable.</text>
+
+  <text x="500" y="456" class="label">5. Executor runs the task</text>
+  <text x="500" y="474" class="small">Reads partition, applies pipelined ops,</text>
+  <text x="500" y="492" class="small">writes shuffle files (if wide dep follows),</text>
+  <text x="500" y="510" class="small">reports status + metrics back to driver.</text>
+
+  <text x="500" y="532" class="small">On failure: task retried (spark.task.maxFailures = 4).</text>
+</svg>

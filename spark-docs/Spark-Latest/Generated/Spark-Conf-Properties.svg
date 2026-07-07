@@ -1,0 +1,210 @@
+<svg width="1400" height="3200" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .title { font: bold 28px sans-serif; fill: #222; }
+    .section { font: bold 18px sans-serif; fill: #0b5394; }
+    .node-title { font: bold 14px monospace; fill: #111; }
+    .node-desc { font: 12px sans-serif; fill: #444; }
+    .box { fill: #f8f9fa; stroke: #c9d1d9; stroke-width: 1.2; rx: 10; ry: 10; }
+    .line { stroke: #888; stroke-width: 1.5; }
+  </style>
+
+  <text x="40" y="40" class="title">
+    Apache Spark Configuration Map (Prefix → Purpose)
+  </text>
+
+  <!-- ROOT -->
+  <line x1="700" y1="60" x2="700" y2="100" class="line"/>
+
+  <rect x="520" y="100" width="360" height="50" class="box"/>
+  <text x="540" y="125" class="node-title">spark.*</text>
+  <text x="540" y="143" class="node-desc">
+    Root namespace for all Spark runtime and deployment configs
+  </text>
+
+  <!-- COLUMN 1 -->
+  <line x1="700" y1="150" x2="250" y2="220" class="line"/>
+  <line x1="700" y1="150" x2="700" y2="220" class="line"/>
+  <line x1="700" y1="150" x2="1150" y2="220" class="line"/>
+
+  <!-- LEFT COLUMN -->
+  <text x="120" y="210" class="section">Application and Resources</text>
+
+  <rect x="60" y="230" width="360" height="55" class="box"/>
+  <text x="80" y="255" class="node-title">spark.app.*</text>
+  <text x="80" y="273" class="node-desc">
+    Defines application identity, tags, and metadata
+  </text>
+
+  <rect x="60" y="310" width="360" height="55" class="box"/>
+  <text x="80" y="335" class="node-title">spark.driver.*</text>
+  <text x="80" y="353" class="node-desc">
+    Controls driver JVM memory, cores, logs, and networking
+  </text>
+
+  <rect x="60" y="390" width="360" height="55" class="box"/>
+  <text x="80" y="415" class="node-title">spark.executor.*</text>
+  <text x="80" y="433" class="node-desc">
+    Controls executor sizing, memory, JVM options, and lifecycle
+  </text>
+
+  <rect x="60" y="470" width="360" height="55" class="box"/>
+  <text x="80" y="495" class="node-title">spark.memory.*</text>
+  <text x="80" y="513" class="node-desc">
+    Tunes unified memory model for execution and storage
+  </text>
+
+  <rect x="60" y="550" width="360" height="55" class="box"/>
+  <text x="80" y="575" class="node-title">spark.resource.*</text>
+  <text x="80" y="593" class="node-desc">
+    Defines GPUs, FPGAs, and custom hardware resources
+  </text>
+
+  <rect x="60" y="630" width="360" height="55" class="box"/>
+  <text x="80" y="655" class="node-title">spark.dynamicAllocation.*</text>
+  <text x="80" y="673" class="node-desc">
+    Auto-scales executors based on workload pressure
+  </text>
+
+  <!-- CENTER COLUMN -->
+  <text x="570" y="210" class="section">Execution and SQL Engine</text>
+
+  <rect x="520" y="230" width="360" height="55" class="box"/>
+  <text x="540" y="255" class="node-title">spark.sql.*</text>
+  <text x="540" y="273" class="node-desc">
+    Controls Catalyst, AQE, joins, shuffles, and SQL runtime
+  </text>
+
+  <rect x="520" y="310" width="360" height="55" class="box"/>
+  <text x="540" y="335" class="node-title">spark.shuffle.*</text>
+  <text x="540" y="353" class="node-desc">
+    Configures shuffle writers, merge, retries, and IO behavior
+  </text>
+
+  <rect x="520" y="390" width="360" height="55" class="box"/>
+  <text x="540" y="415" class="node-title">spark.serializer.*</text>
+  <text x="540" y="433" class="node-desc">
+    Chooses object serialization format and tuning
+  </text>
+
+  <rect x="520" y="470" width="360" height="55" class="box"/>
+  <text x="540" y="495" class="node-title">spark.kryo.*</text>
+  <text x="540" y="513" class="node-desc">
+    Optimizes Kryo serializer registration and buffers
+  </text>
+
+  <rect x="520" y="550" width="360" height="55" class="box"/>
+  <text x="540" y="575" class="node-title">spark.task.*</text>
+  <text x="540" y="593" class="node-desc">
+    Controls retries, locality, failures, and speculation
+  </text>
+
+  <rect x="520" y="630" width="360" height="55" class="box"/>
+  <text x="540" y="655" class="node-title">spark.stage.*</text>
+  <text x="540" y="673" class="node-desc">
+    Tunes stage scheduling and execution coordination
+  </text>
+
+  <rect x="520" y="710" width="360" height="55" class="box"/>
+  <text x="540" y="735" class="node-title">spark.scheduler.*</text>
+  <text x="540" y="753" class="node-desc">
+    Defines DAG scheduling pools, fairness, and priorities
+  </text>
+
+  <rect x="520" y="790" width="360" height="55" class="box"/>
+  <text x="540" y="815" class="node-title">spark.storage.*</text>
+  <text x="540" y="833" class="node-desc">
+    Manages caching, replication, and block persistence
+  </text>
+
+  <!-- RIGHT COLUMN -->
+  <text x="1030" y="210" class="section">Streaming, Cluster and Ops</text>
+
+  <rect x="980" y="230" width="360" height="55" class="box"/>
+  <text x="1000" y="255" class="node-title">spark.streaming.*</text>
+  <text x="1000" y="273" class="node-desc">
+    Legacy DStream streaming execution configuration
+  </text>
+
+  <rect x="980" y="310" width="360" height="55" class="box"/>
+  <text x="1000" y="335" class="node-title">spark.sql.streaming.*</text>
+  <text x="1000" y="353" class="node-desc">
+    Structured Streaming checkpoints, state, triggers, and RTM
+  </text>
+
+  <rect x="980" y="390" width="360" height="55" class="box"/>
+  <text x="1000" y="415" class="node-title">spark.network.*</text>
+  <text x="1000" y="433" class="node-desc">
+    RPC transport, timeouts, and connection management
+  </text>
+
+  <rect x="980" y="470" width="360" height="55" class="box"/>
+  <text x="1000" y="495" class="node-title">spark.rpc.*</text>
+  <text x="1000" y="513" class="node-desc">
+    Internal distributed RPC subsystem configuration
+  </text>
+
+  <rect x="980" y="550" width="360" height="55" class="box"/>
+  <text x="1000" y="575" class="node-title">spark.ui.*</text>
+  <text x="1000" y="593" class="node-desc">
+    Spark UI rendering, retention, and web configuration
+  </text>
+
+  <rect x="980" y="630" width="360" height="55" class="box"/>
+  <text x="1000" y="655" class="node-title">spark.eventLog.*</text>
+  <text x="1000" y="673" class="node-desc">
+    Enables event logs for history server and debugging
+  </text>
+
+  <rect x="980" y="710" width="360" height="55" class="box"/>
+  <text x="1000" y="735" class="node-title">spark.history.*</text>
+  <text x="1000" y="753" class="node-desc">
+    Controls Spark History Server behavior and cleanup
+  </text>
+
+  <rect x="980" y="790" width="360" height="55" class="box"/>
+  <text x="1000" y="815" class="node-title">spark.security.*</text>
+  <text x="1000" y="833" class="node-desc">
+    Authentication, ACLs, encryption, and secure transport
+  </text>
+
+  <rect x="980" y="870" width="360" height="55" class="box"/>
+  <text x="1000" y="895" class="node-title">spark.authenticate.*</text>
+  <text x="1000" y="913" class="node-desc">
+    Enables secure authentication between Spark components
+  </text>
+
+  <!-- CLUSTER MANAGERS -->
+  <text x="500" y="1020" class="section">Cluster Manager Specific Prefixes</text>
+
+  <rect x="140" y="1050" width="300" height="55" class="box"/>
+  <text x="160" y="1075" class="node-title">spark.yarn.*</text>
+  <text x="160" y="1093" class="node-desc">
+    YARN container, queue, and deployment configuration
+  </text>
+
+  <rect x="550" y="1050" width="300" height="55" class="box"/>
+  <text x="570" y="1075" class="node-title">spark.kubernetes.*</text>
+  <text x="570" y="1093" class="node-desc">
+    Kubernetes pods, images, services, and volumes
+  </text>
+
+  <rect x="960" y="1050" width="300" height="55" class="box"/>
+  <text x="980" y="1075" class="node-title">spark.deploy.*</text>
+  <text x="980" y="1093" class="node-desc">
+    Standalone cluster deployment and daemon configuration
+  </text>
+
+  <!-- CONNECT -->
+  <text x="550" y="1210" class="section">Spark Connect</text>
+
+  <rect x="500" y="1240" width="400" height="55" class="box"/>
+  <text x="520" y="1265" class="node-title">spark.connect.*</text>
+  <text x="520" y="1283" class="node-desc">
+    Spark Connect server/client communication settings
+  </text>
+
+  <!-- FOOTER -->
+  <text x="40" y="1400" class="node-desc">
+    Source: Apache Spark Configuration Documentation
+  </text>
+</svg>

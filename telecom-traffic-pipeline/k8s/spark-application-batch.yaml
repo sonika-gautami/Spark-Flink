@@ -1,0 +1,68 @@
+# ============================================================================
+# spark-operator (kubeflow) SparkApplication — batch enrichment job
+# Submit one per (dt, hour) bin, e.g. from Airflow.
+# Docs assumed: kubeflow/spark-operator, Spark 3.5 image with Scala 2.12.
+# ============================================================================
+apiVersion: "sparkoperator.k8s.io/v1beta2"
+kind: SparkApplication
+metadata:
+  name: enrichment-batch
+  namespace: spark
+spec:
+  type: Scala
+  mode: cluster
+  image: "your-registry/spark:3.5.1"          # must match sparkVersion in build.sbt
+  imagePullPolicy: IfNotPresent
+  mainClass: com.ntt.traffic.EnrichmentBatchJob
+  mainApplicationFile: "local:///opt/spark/jars/telecom-traffic-pipeline-assembly-0.1.0.jar"
+  arguments:
+    - "2026-06-01"   # dt
+    - "9"            # hour
+  sparkVersion: "3.5.1"
+  restartPolicy:
+    type: OnFailure
+    onFailureRetries: 2
+
+  sparkConf:
+    # --- Adaptive execution / skew (the join on src_ip + cell_id is the skew source) ---
+    "spark.sql.adaptive.enabled": "true"
+    "spark.sql.adaptive.skewJoin.enabled": "true"
+    "spark.sql.adaptive.coalescePartitions.enabled": "true"
+    "spark.sql.adaptive.advisoryPartitionSizeInBytes": "256m"  # land ~256MB ORC files
+    "spark.sql.shuffle.partitions": "400"      # right-size to ~10 GiB/10-min peak; tune
+
+    # --- CBO + broadcast (needs fresh stats; job ANALYZEs after each write) ---
+    "spark.sql.cbo.enabled": "true"
+    "spark.sql.cbo.joinReorder.enabled": "true"
+    "spark.sql.autoBroadcastJoinThreshold": "67108864"   # 64MB: broadcast RADIUS/tower/subscriber
+    "spark.sql.files.maxPartitionBytes": "268435456"
+
+    # --- Dynamic allocation on K8s: NO external shuffle service -> need shuffle tracking ---
+    "spark.dynamicAllocation.enabled": "true"
+    "spark.dynamicAllocation.shuffleTracking.enabled": "true"
+    "spark.shuffle.service.enabled": "false"
+    "spark.dynamicAllocation.minExecutors": "2"
+    "spark.dynamicAllocation.maxExecutors": "50"
+    "spark.dynamicAllocation.executorIdleTimeout": "60s"
+
+    # --- Kryo needed by the RoaringBitmap Aggregator buffer encoder ---
+    "spark.serializer": "org.apache.spark.serializer.KryoSerializer"
+
+    # Hive metastore (point at yours)
+    "spark.sql.catalogImplementation": "hive"
+    # "spark.hadoop.hive.metastore.uris": "thrift://metastore:9083"
+
+  driver:
+    cores: 1
+    memory: "4g"
+    serviceAccount: spark
+    labels: { app: enrichment-batch }
+
+  executor:
+    instances: 4            # initial; DRA scales between min/max above
+    cores: 4
+    memory: "8g"
+    # ⚠️ K8s OOMKilled comes from POD limit = memory + overhead + offHeap, NOT heap.
+    #    If executors are OOMKilled (not JVM OOM), RAISE overhead, not memory.
+    memoryOverhead: "2g"
+    labels: { app: enrichment-batch }

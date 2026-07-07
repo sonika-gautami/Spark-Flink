@@ -1,0 +1,193 @@
+---
+# ProducerConfig:
+
+acks = 1:
+  // should be fine, only leader will ack.
+
+batch.size = 262144:
+  // 256 KB
+  // the maximum size of a batch of messages that the producer will send to a broker in a single request.
+
+delivery.timeout.ms = 120000:
+  // 2 minutes - should be fine
+  // overall time send can take including retries.
+  // If the total time spent attempting to deliver a message exceeds delivery.timeout.ms,
+  //   the producer - Throws a TimeoutException & Fails the message delivery.
+  // should be set to -> retries * (request.timeout.ms + retry.backoff.ms) + linger.ms
+
+request.timeout.ms = 30,000:
+  // 30 seconds - should be fine; Given delivery-time is 2 mins
+  // how long the producer waits for an acknowledgment from a broker for a single request
+
+retries = 0:
+  // change to 2/3
+  // no of times, it should try to resend messages
+  // this should be set to higher no, to allow retry of sending to prevent against in case of transient errors
+  (e.g., leader election, network issues).
+
+enable.idempotence = false:
+  // For log-inegstion pipeline having duplicate filter we can still keep this false;
+  else it's recommended to set to true
+  // if set to true, when retries > 0 then, this prevents duplicate with retires.
+  // if set to true, max.in.flight.requests.per.connection must be set to <= 5.
+  // Ensure that request.timeout.ms, retry.backoff.ms, and linger.ms are configured in harmony with delivery.timeout.ms
+  to avoid unexpected behavior.
+
+linger.ms = 50:
+  // time to wait before sending msg
+
+buffer.memory 33554432:
+  // 32 MB
+  // This sets the amount of memory the producer will use to buffer messages waiting to be sent to broker
+  // When Buffer is full (32Mb),
+  // call send() method will start to block and won't return right away-
+  // max.block.ms=60000 - the time send() will block until throwing an Exception
+  // If you hit an Exception that means the Broker is down or overloaded and can't respond to requests
+
+max.block.ms = 60,000:
+  // the maximum amount of time the producer will block when-
+  // The producer's buffer is full. OR
+  // Metadata for the topic/partition is unavailable (e.g., during a leader election)
+  // If the timeout is reached, the producer throws a TimeoutException, and the message is not sent
+
+max.in.flight.requests.per.connection = 200:
+  // the maximum number of unacknowledged requests (messages) that the producer can send to a single broker connection at a time
+  // If the producer sends multiple requests without waiting for acknowledgments,
+  it can improve throughput but may cause out-of-order delivery in case of retries
+  // If enable.idempotence=true, this value must be <= 5 to ensure exactly-once semantics and preserve message ordering.
+  // If idempotence is not enabled, you can set to a higher value (e.g. 10 or 20) to maximize thoughput
+  but this may result in out-of-order delivery if retries occur.
+  If this is > 1, multiple batches can be in flight.
+  If an earlier batch fails and is retried while a later batch succeeds, you can get reordering
+
+retry.backoff.ms = 100:
+  // change to some higher number -> kafka server - zk - leader is down.
+  (> zookeeper.session.timeout.ms + (time-taken by leader election))
+  // time in between two retries
+  // zookeeper.session.timeout.ms -> Default Value= 6000 milliseconds (6 seconds).
+
+connections.max.idle.ms = 540000:
+
+
+---
+---
+# retries, enable.idempotence and max.in.flight.requests.per.connection
+
+retries > 0 + enable.idempotence=false:
+  - duplicates are possible
+    (at-least-once producing behavior under failures).
+  - If the first attempt actually got written on the broker
+    but the ack/response was lost,
+    the retry will write the record again.
+    With idempotence disabled, the broker cannot dedupe those attempts,
+    so you can get two (or more) copies in the topic.
+
+  - Where duplicates come from (classic case):
+      1) Producer sends batch B1
+      2) Leader appends B1 to its log
+      3) Ack is lost / connection drops / timeout
+      4) Producer retries (or app re-sends) B1
+      5) Leader appends B1 again
+      Result- duplicates.
+  - max.in.flight.requests.per.connection > 1 adds ordering risk:
+      1) Producer sends B1 then B2 (both in-flight).
+      2) B1 times out and is retried.
+      3) B2 succeeds first and is appended.
+      4) Retry of B1 arrives later and is appended after B2.
+      Result- reordering (B2 before B1) and possibly duplicates.
+
+retries > 0 + enable.idempotence=true:
+retries > 0 + enable.idempotence=true + max.in.flight.requests.per.connection <= 5:
+  - Now the broker can recognize retries from the same producer:
+
+  - The producer-client obtains a ProducerId (PID) and epoch (from the broker) and then every batch is tagged with:
+      - PID
+      - epoch
+      - base sequence number (and the batch implies a sequence range)
+
+  - Broker-side handling (leader for a partition):
+      - For each partition, the leader keeps state per PID - last appended sequence number (and epoch)
+      - When a produce request arrives:
+          - If the sequence is exactly the next expected one
+            → append, advance state, ack.
+          - If the sequence is less than or equal to last appended
+            → it’s a duplicate retry
+            → do not append again, just return success/ack (idempotent dedupe).
+          - If the sequence jumps forward (missing sequences)
+            → treat as out-of-order;
+            typically the broker rejects with an error (producer then adjusts/retries appropriately).
+          - This is how Kafka preserves ordering guarantees with multiple in-flight batches.
+          - For a given producer session (PID/epoch),
+            Kafka provides exactly-once per partition for producer retries;
+            retries won’t create duplicates in the log.
+
+  - Ordering is preserved even with some concurrency up to 5:
+
+
+retries > 0 + enable.idempotence=true + max.in.flight.requests.per.connection > 5:
+  - As broker only retains at most 5 batches for each producer,
+    If the value is more than 5, previous batches may be removed on broker side.
+    - the above ordering and de-duplicate guarantee won't work.
+
+Without idempotence:
+  - broker appends “whatever arrives”; retries look like new writes.
+With idempotence:
+  - broker appends only “next sequence”;
+  - retries are recognized and acked without re-appending (up to 5 batches in-fight).
+  - more than 6 in-fight requests = without idempotence behaviour
+
+
+---
+# Kafka compression.type — reference (producer / topic context)
+# Producer level
+producer:
+  compression_type:
+    description: Compresses batches before sending to brokers.
+    values:
+      none:
+        compression: none
+        notes: Lowest CPU;
+          largest bytes on wire and
+          typically on disk.
+      gzip:
+        compression: gzip
+        notes: Good compression ratio;
+          higher CPU and
+          often higher latency than lz4/snappy.
+      snappy:
+        compression: snappy
+        notes: Fast; reasonable ratio;
+          common legacy choice.
+      lz4:
+        compression: lz4
+        notes: Very fast decompression;
+          good default when you want throughput with some savings.
+      zstd:
+        compression: zstd
+        notes: Strong compression with tuning options;
+          CPU between gzip and lz4/snappy depending on level;
+          widely used on Kafka 2.1+.
+
+# Topic level
+topic:
+  compression_type:
+    description: How the broker stores / handles compression for the topic.
+    special_value:
+      compression.type=producer:
+        meaning: do not re-compress; Keep batches as producer sent them (no forced re-compression by this setting).
+    codec_values:
+      - none
+      - gzip
+      - snappy
+      - lz4
+      - zstd
+
+quick_picks:
+  low_latency / throughput: [ lz4, snappy ]
+  save bandwidth / save disk: [ zstd, gzip ] (more cpu)
+  only if network/disk cheaper than cpu: none
+
+---
+#
+References:
+- https://github.com/apache/kafka/blob/trunk/clients/src/main/java/org/apache/kafka/clients/producer/ProducerConfig.java#L591

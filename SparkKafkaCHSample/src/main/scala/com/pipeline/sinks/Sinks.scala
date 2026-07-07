@@ -2,7 +2,7 @@ package com.pipeline.sinks
 
 import com.pipeline.config.PipelineConfig
 import com.typesafe.scalalogging.LazyLogging
-import org.apache.spark.sql.streaming.{StreamingQuery, Trigger}
+import org.apache.spark.sql.streaming.{OutputMode, StreamingQuery, Trigger}
 import org.apache.spark.sql.{DataFrame, functions => F}
 import org.apache.spark.storage.StorageLevel
 
@@ -43,9 +43,16 @@ object Sinks extends LazyLogging {
       .option("kafka.security.protocol", cfg.kafkaSecurityProtocol)
       .option("kafka.sasl.mechanism", cfg.kafkaSaslMechanism)
       .option("kafka.sasl.jaas.config", cfg.kafkaJaasConfig)
+
       // ── Delivery guarantees ──────────────────────────────
+      // The producer considers a write successful only when the leader and all in-sync replicas (ISR) have acknowledged the record.
+      // This gives the strongest durability among acks=0/1/all;
+      // Ideally 1 should be enough
       .option("kafka.acks", "all")
+      // no of times, it should try to resend messages in case of any failure
       .option("kafka.retries", "5")
+      // if set to true, when retries > 0 then, this prevents duplicate with retires.
+      // if set to true, max.in.flight.requests.per.connection must be set to <= 5.
       .option("kafka.enable.idempotence", "true")
       .option("kafka.max.in.flight.requests.per.connection", "1")
       // Prefer compression for network efficiency at high throughput.
@@ -135,6 +142,7 @@ object Sinks extends LazyLogging {
       .foreachBatch(writeBatch _)
       .option("checkpointLocation", s"${cfg.checkpointBase}/clickhouse-sink")
       .outputMode("append")
+      .outputMode(OutputMode.Update())
       .trigger(Trigger.ProcessingTime(cfg.triggerInterval.toMillis.toString + " milliseconds"))
       .queryName("clickhouse-sink-query")
       .start()

@@ -1,0 +1,40 @@
+Both flink and spark is exactly once with below:
+1. Replayable offset based source i.e kafka
+2. checkpointing must be enabled.
+3. Diverge At Sink Level:
+    Flink: Sink should implement/extend 2PCFucntion
+    Spark: idempotent sinks
+
+Apache Flink (Transactional Approach):
+- Achieves exactly-once by extending transactional control across the network barrier.
+- The sink must implement TwoPhaseCommitSinkFunction.
+- Data is written but kept in a "pending" state, and
+   is only committed downstream when Flink completes its global checkpoint.
+
+Apache Spark (Idempotent/Atomic Approach):
+- Achieves exactly-once by designing for deterministic replays.
+- The sink must
+   either be Idempotent (e.g., ReplacingMergeTree in ClickHouse, upserts in MongoDB)
+   or use an Atomic Storage Log (e.g., Delta Lake, Apache Iceberg)
+      that can identify and overwrite duplicate batch IDs during a recovery replay.
+
+Flink's 2PC gives you lower end-to-end latency (sub-second)
+ but introduces higher system complexity and
+     holds database locks open while waiting for commits.
+
+Spark's Idempotency gives you higher throughput and simpler pipeline boundaries,
+ but forces you to accept micro-batch latencies (seconds to minutes)
+ and requires a smart downstream sink.
+
+
+ -- From Book
+ Structured Streaming can ensure end-to-end exactly-once guarantees
+ (that is, the out‐put is as if each input record was processed exactly once)
+ when the following conditions have been satisfied:
+
+ 1. Replayable streaming sources
+    - The data range of the last incomplete micro-batch can be reread from the source.
+ 2. Deterministic computations
+    - All data transformations deterministically produce the same result when given the same input data.
+ 3. Idempotent streaming sink
+    - The sink can identify reexecuted micro-batches and ignore duplicate writes that may be caused by restarts.

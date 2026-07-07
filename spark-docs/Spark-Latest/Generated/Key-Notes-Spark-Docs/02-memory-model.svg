@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 600" font-family="Helvetica, Arial, sans-serif">
+  <style>
+    .title { font-size: 18px; font-weight: bold; fill: #1A237E; }
+    .h2 { font-size: 14px; font-weight: bold; fill: #0D47A1; }
+    .label { font-size: 13px; fill: #212121; }
+    .small { font-size: 11px; fill: #424242; }
+    .mono { font-size: 12px; font-family: "Courier New", monospace; fill: #1B5E20; }
+    .container { fill: none; stroke: #424242; stroke-width: 2; }
+    .reserved { fill: #ECEFF1; stroke: #607D8B; stroke-width: 1.5; }
+    .user { fill: #FFF8E1; stroke: #F57F17; stroke-width: 1.5; }
+    .spark { fill: #E3F2FD; stroke: #1565C0; stroke-width: 1.5; }
+    .exec-mem { fill: #C8E6C9; stroke: #2E7D32; stroke-width: 1.5; }
+    .storage-mem { fill: #F8BBD0; stroke: #AD1457; stroke-width: 1.5; }
+    .overhead { fill: #FFCCBC; stroke: #BF360C; stroke-width: 1.5; }
+  </style>
+
+  <text x="460" y="28" text-anchor="middle" class="title">Spark Executor Memory Model  —  Unified Memory (1.6+)</text>
+  <text x="460" y="50" text-anchor="middle" class="small">Reference: spark.apache.org/docs/latest/tuning.html#memory-management-overview</text>
+
+  <!-- YARN container box -->
+  <rect x="50" y="80" width="500" height="480" rx="6" class="container"/>
+  <text x="60" y="100" class="h2">YARN container memory request (per executor)</text>
+  <text x="60" y="118" class="small">= spark.executor.memory  +  spark.executor.memoryOverhead</text>
+
+  <!-- Overhead band on top -->
+  <rect x="80" y="135" width="440" height="50" class="overhead"/>
+  <text x="300" y="158" text-anchor="middle" class="label">Off-heap Overhead</text>
+  <text x="300" y="176" text-anchor="middle" class="small">max(384 MiB, executor.memory × memoryOverheadFactor)   default 0.10  (Spark 4.1)</text>
+
+  <!-- JVM heap container -->
+  <rect x="80" y="200" width="440" height="350" class="container"/>
+  <text x="90" y="220" class="h2">JVM Heap  =  spark.executor.memory</text>
+
+  <!-- Reserved 300 MiB -->
+  <rect x="100" y="235" width="400" height="40" class="reserved"/>
+  <text x="300" y="260" text-anchor="middle" class="label">Reserved System Memory   ≈ 300 MiB  (constant)</text>
+
+  <!-- User memory 40% -->
+  <rect x="100" y="285" width="400" height="80" class="user"/>
+  <text x="300" y="312" text-anchor="middle" class="label">User Memory  ≈ (heap − 300) × (1 − spark.memory.fraction)</text>
+  <text x="300" y="332" text-anchor="middle" class="small">Default ≈ 40%. User data structures, internal metadata,</text>
+  <text x="300" y="350" text-anchor="middle" class="small">OOM safeguard for unusually large records.</text>
+
+  <!-- Spark unified memory M -->
+  <rect x="100" y="375" width="400" height="160" class="spark"/>
+  <text x="300" y="397" text-anchor="middle" class="h2">M  =  Unified Spark Memory   (default 60%)</text>
+  <text x="300" y="415" text-anchor="middle" class="small">M = (heap − 300 MiB) × spark.memory.fraction (default 0.6)</text>
+
+  <!-- Execution side -->
+  <rect x="115" y="425" width="180" height="95" class="exec-mem"/>
+  <text x="205" y="447" text-anchor="middle" class="label">Execution</text>
+  <text x="205" y="465" text-anchor="middle" class="small">Shuffles, joins,</text>
+  <text x="205" y="481" text-anchor="middle" class="small">sorts, aggregations</text>
+  <text x="205" y="503" text-anchor="middle" class="small">Can evict Storage</text>
+
+  <!-- Storage side -->
+  <rect x="305" y="425" width="180" height="95" class="storage-mem"/>
+  <text x="395" y="447" text-anchor="middle" class="label">Storage  (R)</text>
+  <text x="395" y="465" text-anchor="middle" class="small">cache(), persist(),</text>
+  <text x="395" y="481" text-anchor="middle" class="small">broadcast blocks</text>
+  <text x="395" y="503" text-anchor="middle" class="small">R = M × storageFraction</text>
+  <text x="395" y="519" text-anchor="middle" class="small">(default 0.5)  — immune to eviction</text>
+
+  <!-- Right side notes -->
+  <rect x="580" y="80" width="310" height="220" rx="6" fill="#FFFDE7" stroke="#FDD835" stroke-width="2"/>
+  <text x="595" y="105" class="h2">Spark 4.1.1 hardware-provisioning</text>
+  <text x="595" y="125" class="small">"Spark can run well with anywhere</text>
+  <text x="595" y="141" class="small">from 8 GiB to hundreds of GiB of</text>
+  <text x="595" y="157" class="small">memory per machine."</text>
+  <text x="595" y="180" class="small">"Allocate only at most 75% of the</text>
+  <text x="595" y="196" class="small">memory for Spark; leave the rest</text>
+  <text x="595" y="212" class="small">for the OS and buffer cache."</text>
+  <text x="595" y="235" class="small">"The Java VM does not always</text>
+  <text x="595" y="251" class="small">behave well with more than 200 GiB</text>
+  <text x="595" y="267" class="small">of RAM" — launch multiple executors</text>
+  <text x="595" y="283" class="small">on bigger boxes.</text>
+
+  <!-- Driver memory note -->
+  <rect x="580" y="320" width="310" height="240" rx="6" fill="#E8F5E9" stroke="#43A047" stroke-width="2"/>
+  <text x="595" y="345" class="h2">Spark 4.1.1 — hardware-provisioning</text>
+  <text x="595" y="368" class="small">• "Provision at least 8-16 cores per</text>
+  <text x="595" y="384" class="small">  machine."</text>
+  <text x="595" y="402" class="small">• "4-8 disks per node, without RAID"</text>
+  <text x="595" y="418" class="small">  configured as spark.local.dir.</text>
+  <text x="595" y="436" class="small">• "10 Gigabit or higher network is</text>
+  <text x="595" y="452" class="small">  the best way to make [reduce-bys</text>
+  <text x="595" y="468" class="small">  / joins] faster."</text>
+  <text x="595" y="490" class="small">• "We recommend 2-3 tasks per CPU</text>
+  <text x="595" y="506" class="small">  core" — tuning.html</text>
+  <text x="595" y="528" class="small">memory.fraction=0.6,</text>
+  <text x="595" y="544" class="small">storageFraction=0.5</text>
+</svg>

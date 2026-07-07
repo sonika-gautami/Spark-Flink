@@ -14,6 +14,8 @@ import org.apache.spark.sql.SparkSession
  */
 object SparkSessionBuilder {
 
+
+
   def build(cfg: AppConfig): SparkSession = {
     val spark = SparkSession.builder()
       .appName("SparkAQEDemo")
@@ -24,8 +26,8 @@ object SparkSessionBuilder {
       .config("spark.ui.enabled", "true")
 
       // ── Serialisation ─────────────────────────────────────────────────────
-      .config("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
-      .config("spark.kryo.registrationRequired", "false")
+//      .config("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
+//      .config("spark.kryo.registrationRequired", "false")
 
       // ── Adaptive Query Execution ──────────────────────────────────────────
       // AQE has three effects we demo:
@@ -53,6 +55,11 @@ object SparkSessionBuilder {
       // build-side partition to handle them independently (visible as extra tasks).
       .config("spark.sql.adaptive.skewJoin.skewedPartitionFactor",               cfg.skewFactor.toString)
       .config("spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes",     cfg.skewThreshold)
+
+      // ── Real-Time Mode ────────────────────────────────────────────────────
+      // foreachBatch is not in the default RTM allowlist — disable the check so
+      // we can run AQE demo queries inside each micro-batch while keeping RTM.
+      .config("spark.sql.streaming.realTimeMode.allowlistCheck", "false")
 
       // ── Streaming graceful shutdown ───────────────────────────────────────
       .config("spark.streaming.stopGracefullyOnShutdown", "true")

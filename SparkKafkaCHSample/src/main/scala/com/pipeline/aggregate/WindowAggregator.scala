@@ -64,6 +64,7 @@ object WindowAggregator extends LazyLogging {
       // ── GROUP BY window + business dimensions ────────────
       .groupBy(
         F.window(F.col("event_time"), cfg.windowDuration), // tumbling window
+        // F.window(F.col("event_time"), cfg.windowDuration, "1 Minute"), // sliding window
         F.col("user_id"),
         F.col("event_type"),
         F.col("region"),

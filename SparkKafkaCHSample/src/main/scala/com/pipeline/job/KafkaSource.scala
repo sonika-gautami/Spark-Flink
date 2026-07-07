@@ -51,7 +51,10 @@ object KafkaSource extends LazyLogging {
       .option("kafka.bootstrap.servers", cfg.kafkaBrokers)
       .option("subscribe", cfg.sourceTopic)
       .option("startingOffsets", "latest") // first run: start from now
+      // limit the per-batch processing to avoid spikes/prevent OOM in case of sudden increase in data-rate OR after shutdown, there is heavy kafka lag.
       .option("maxOffsetsPerTrigger", cfg.maxOffsetsPerTrigger)
+      // in case job was down for 4 hours and retention in kafka was 2 hours; the checkpoint-kafka-offset won't exist in kafka anymore
+      //  => in such case false means continue from available offset and ignore missing offset/data-loss.
       .option("failOnDataLoss", "false") // handle Kafka retention gaps
       .option("kafka.security.protocol", cfg.kafkaSecurityProtocol)
       .option("kafka.sasl.mechanism", cfg.kafkaSaslMechanism)
@@ -63,6 +66,7 @@ object KafkaSource extends LazyLogging {
       // 4 MB per partition per fetch (50MB / 12 partitions = ~4MB headroom each)
       .option("kafka.max.partition.fetch.bytes", "4194304")
       // Don't wait long for a full fetch — we prefer low latency over large batches
+      // => either wait of 1 byte of data to fetch Or 200 ms to fetch
       .option("kafka.fetch.min.bytes", "1")
       .option("kafka.fetch.max.wait.ms", "200")
       .load()
@@ -77,6 +81,7 @@ object KafkaSource extends LazyLogging {
    * corrupt message should not crash the entire microbatch.
    */
   def parse(rawDf: DataFrame): DataFrame = {
+
     rawDf.select(
         F.col("partition").alias("kafka_partition"),
         F.col("offset").alias("kafka_offset"),

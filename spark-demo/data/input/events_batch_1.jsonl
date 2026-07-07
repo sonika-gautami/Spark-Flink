@@ -1,0 +1,11 @@
+{"event_id":"e001","tenant_id":"acme","event_time":"2026-05-24T10:00:00Z","domain":"github.com","query_type":"A","response_code":"NOERROR","bytes":120}
+{"event_id":"e002","tenant_id":"acme","event_time":"2026-05-24T10:00:01Z","domain":"google.com","query_type":"A","response_code":"NOERROR","bytes":140}
+{"event_id":"e003","tenant_id":"globex","event_time":"2026-05-24T10:00:02Z","domain":"malware-c2.bad","query_type":"A","response_code":"NXDOMAIN","bytes":80}
+{"event_id":"e004","tenant_id":"acme","event_time":"2026-05-24T10:00:03Z","domain":"phishing-site.bad","query_type":"AAAA","response_code":"NOERROR","bytes":110}
+this line is total garbage and should be quarantined
+{"event_id":"e005","tenant_id":"globex","event_time":"2026-05-24T10:00:04Z","domain":"github.com","query_type":"A","response_code":"NOERROR","bytes":135}
+{"event_id":"e006","tenant_id":"acme","event_time":"2026-05-24T10:00:05Z","domain":"google.com","query_type":"A","response_code":"NOERROR","bytes":150}
+{"event_id":"e007","tenant_id":"initech","event_time":"2026-05-24T10:00:06Z","domain":"unknown.local","query_type":"A","response_code":"SERVFAIL","bytes":90}
+{"event_id":"e008","tenant_id":"acme","event_time":"2026-05-24T10:00:07Z","domain":"crypto-miner.bad"
+{"event_id":"e009","tenant_id":"globex","event_time":"2026-05-24T10:00:08Z","domain":"github.com","query_type":"A","response_code":"NOERROR","bytes":125}
+{"event_id":"e010","tenant_id":"acme","event_time":"2026-05-24T10:00:09Z","domain":"google.com","query_type":"A","response_code":"NOERROR","bytes":160}

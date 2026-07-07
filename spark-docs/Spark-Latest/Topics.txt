@@ -1,0 +1,18 @@
+shuffle internals,
+AQE,
+skew,
+broadcast,
+OOM,
+checkpointing,
+file formats,
+partition discovery,
+Catalyst,
+Tungsten,
+AQE skew join,
+broadcast threshold,
+spill thresholds,
+memory model breakdown
+top-N per group,
+dedupe with dropDuplicates vs row_number,
+skewed-join salting in Scala,
+window functions vs groupBy.

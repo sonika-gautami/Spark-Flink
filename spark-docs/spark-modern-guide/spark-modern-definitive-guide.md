@@ -36,61 +36,6 @@ The original book is Spark 2.0–2.2 shaped. Since 2018, Spark’s center of gra
 ---
 
 ## Spark versions — what changed in each version line (3.0 → 4.1)
-
-This is a “release engineering view”: what you need to know to migrate, design new systems, and debug cross-version behaviors.
-
-### Spark 3.0 (2020) — the runtime optimizer era begins
-
-- **Adaptive Query Execution (AQE)** introduced: runtime plan changes based on stats.
-- **Dynamic Partition Pruning (DPP)**: reduces partition reads on joins with partitioned tables.
-- **Performance focus**: meaningful improvements on benchmarks; more stable structured APIs.
-
-### Spark 3.1 (2021) — incremental SQL and streaming maturity
-
-- **More SQL functions and correctness** improvements.
-- **Streaming operational features**: better metrics exposure; state store refinements.
-
-### Spark 3.2 (2022) — defaults and state stores get serious
-
-- **AQE enabled by default** (major operational impact; changes query plans you see).
-- **RocksDB state store implementation**: step-change for streaming state scalability.
-- **ANSI SQL mode GA**: stronger type/cast correctness.
-- **Scala 2.13 support** (important for platform standardization).
-
-### Spark 3.3 (2022) — streaming triggers and SQL acceleration features
-
-- **Trigger.AvailableNow**: “streaming as bounded micro-batch” pattern becomes first-class.
-- **Bloom filters / runtime filtering**: more join acceleration paths.
-- **Better Python UDF profiling**: moves Python work from “black box” toward measurable.
-
-### Spark 3.4 (2023) — Connect arrives, Python keeps accelerating
-
-- **Spark Connect (Python client)**: early client/server architecture for Spark.
-- **Async progress tracking in Structured Streaming**.
-- **Newer Python stateful processing APIs** and better UDF memory tooling.
-
-### Spark 3.5 (2023/2024) — Connect becomes real
-
-- **Spark Connect clients** broaden (Scala/Go etc) and streaming support expands.
-- **Streaming improvements**: watermark propagation, RocksDB state store enhancements.
-- **Python execution efficiency**: more Arrow-optimized UDF/UDTF paths.
-
-### Spark 4.0 (2025) — a major line: Connect + SQL Scripting + defaults
-
-- **Spark Connect** reaches high parity and becomes a real platform boundary.
-- **SQL Scripting** (control flow + session variables) lands as a major SQL usability leap.
-- **ANSI SQL enabled by default**: correctness-by-default; can break legacy “loose” casts.
-- **VARIANT type introduced** for semi-structured data (JSON-like).
-- **Structured logging** improvements for observability.
-
-### Spark 4.1 (2025/2026) — pipelines and real-time mode
-
-- **Spark Declarative Pipelines (SDP)**: define datasets/queries; Spark manages dependency graph, checkpoints, retries.
-- **Structured Streaming Real-Time Mode (RTM)**: continuous-like, lower-latency mode for restricted workloads.
-- **VARIANT GA** and **SQL Scripting GA**.
-- **Arrow-native UDF/UDTF decorators**: more predictable high-perf Python execution.
-- **Spark ML on Connect GA (Python)**: platform-friendly ML usage from Connect.
-
 ### Authoritative references (release notes)
 
 - **Spark 3.0.0**: `https://spark.apache.org/releases/spark-release-3-0-0.html`
@@ -286,6 +231,38 @@ Key 2026 realities:
 - Broadcast thresholds and DPP can make a query “mysteriously fast” (or slow when stats are wrong).
 - DSv2 pushdown can radically reduce data scanned when sources support it.
 
+#### What is DPP?
+
+**DPP = Dynamic Partition Pruning**.
+
+If you join a **large partitioned** table (fact) with a smaller table (dimension), Spark can use the join’s runtime values to **skip reading irrelevant partitions** of the large table.
+
+Why it feels “mysterious” in production:
+
+- When DPP triggers, scans drop sharply (fewer partitions/files) → big speedup.
+- When it doesn’t (or table stats are wrong / filters are not usable), Spark reads far more data → sudden slowdown.
+
+#### What is DSv2 (and “DSv2 pushdown”)?
+
+**DSv2 = Data Source V2**, Spark’s newer connector/table API (vs legacy “V1”).
+
+DSv2 enables more aggressive **pushdown** of work into the source/format/connector when supported:
+
+- **Column pruning** (read fewer columns)
+- **Predicate pushdown** (filter at the scan)
+- **Partition/file pruning** (skip partitions/files earlier)
+- Sometimes **aggregate/limit** pushdown (connector-dependent)
+
+Concrete examples commonly seen in modern platforms:
+
+- **Delta Lake**, **Apache Iceberg**, **Apache Hudi** table connectors (DSv2-based scans with strong pruning/pushdown behavior).
+- File/table reads where plans show DSv2 scan nodes (connector/format dependent).
+
+How to spot it quickly:
+
+- In `EXPLAIN`, look for plan nodes like `DataSourceV2ScanRelation` / `BatchScan` / `Scan`.
+  - (Versus many V1-style plans that show `FileSourceScanExec`.)
+
 #### Join strategy cheat sheet
 
 - **Broadcast hash join**: small dimension table; fastest when broadcast safe.
@@ -347,6 +324,104 @@ Operationally:
 - **YARN**: still widespread in enterprises, especially Hadoop legacy.
 - **Standalone**: used for small clusters, dev, or specific embedded deployments.
 
+### Moving from YARN-based deployment to Spark Operator on Kubernetes (what changes, what breaks)
+
+This is not a “new cluster manager” swap; it’s a shift in how applications are *packaged, isolated, scheduled, secured, observed,* and *recovered*.
+
+#### What’s fundamentally different (YARN mental model → Kubernetes mental model)
+
+- **Resource model**
+  - **YARN**: resource requests are mediated through YARN queues/capacity/fair schedulers; containers are the unit; HDFS locality is part of the ecosystem.
+  - **Kubernetes**: pods are the unit; you request CPU/memory via pod specs; scheduling is driven by requested resources + node constraints; locality is usually less meaningful for modern object storage.
+  - Practical consequence: “queue tuning” conversations become “namespace + quota + priority class + node pool” conversations.
+  - See: Spark’s Kubernetes deployment docs (`https://spark.apache.org/docs/latest/running-on-kubernetes.html`) and scheduler comparisons like Spot (`https://spot.io/blog/kubernetes-vs-yarn-for-scheduling-apache-spark`).
+
+- **How an application is represented**
+  - **YARN**: a submission command results in an application managed by the YARN RM; cluster-wide policies sit in YARN configs and queue configs.
+  - **Spark Operator**: you create a `SparkApplication` CRD; the operator turns that into Kubernetes objects (service account/RBAC, driver pod, executor pods, services, configmaps/secrets).
+  - See: Spark Operator user guide (`https://kubeflow.github.io/spark-operator/docs/user-guide.html`).
+
+- **Failure / retry semantics**
+  - **YARN**: app attempt retries, AM restarts, node manager behavior, queue preemption, etc. are part of the runtime model.
+  - **Kubernetes + operator**: you must reason about *pod restart policy*, *operator retry behavior*, and *driver as control plane* (driver requests executors).
+  - Practical consequence: you will experience “driver pod died; executors vanish; the app does not resume the way YARN used to” unless you explicitly design for it (restartPolicy + idempotent jobs + checkpointing).
+  - Operator resiliency gotchas show up repeatedly in issue threads (example: driver restart behavior `https://github.com/GoogleCloudPlatform/spark-on-k8s-operator/issues/907`).
+
+#### Common migration challenges (high-signal from tech blogs & case studies)
+
+The recurring themes across “we run Spark on K8s now” writeups are consistent:
+
+- **Containerization changes your dependency story**
+  - On YARN, teams often rely on “cluster-provided” Hadoop/Spark/Hive/HDFS bits (and sometimes implicit classpath behavior).
+  - On K8s, **the image is the runtime contract**: Spark distribution, Hadoop client libs, cloud connectors (S3A), CA certs, Python env, and native libs all need to be in the image (or mounted predictably).
+  - This is one of the biggest sources of “it worked in dev, fails in prod” when moving from cluster-wide config to image-scoped config.
+  - Many “we run hundreds of jobs” posts lead with standardizing images + CI for images (example: `https://medium.com/@vladimir.prus/spark-on-kubernetes-in-2022-32458999e831`).
+
+- **Memory overhead tuning becomes first-order**
+  - K8s OOMKills are abrupt; executor churn can look like “random task failures” until you correlate pod terminations.
+  - Multiple production guides emphasize that `memoryOverhead` / off-heap / JVM native allocations are frequently under-provisioned in first migrations (example discussion: `https://www.abstractalgorithms.dev/spark-on-kubernetes-operator-dynamic-allocation`).
+
+- **Dynamic allocation behaves differently (and is easy to mis-assume)**
+  - Historically, dynamic allocation depended on an external shuffle service; in Kubernetes environments this was a common blocker.
+  - Modern Spark supports “shuffle tracking” (no external shuffle service), but you must validate your Spark version/image and operational constraints.
+  - Operator-level scaling is not the same thing as Spark dynamic allocation; don’t conflate “updating CRD spec” with “executors scale live”.
+  - Background: operator dynamic allocation discussions (`https://github.com/GoogleCloudPlatform/spark-on-k8s-operator/issues/641`) and Spark-side shuffle tracking (`https://github.com/GoogleCloudPlatform/spark-on-k8s-operator/issues/616`).
+
+- **Multi-tenancy and security shift from “queue policy” to “K8s policy”**
+  - YARN deployments often center on queue ACLs + Kerberos + HDFS permissions.
+  - K8s deployments center on **RBAC**, **service accounts**, **network policies**, **pod security standards**, and (in cloud) **workload identity / IAM roles for service accounts**.
+  - Practical consequence: security reviews are about “what can this namespace/service account do?” rather than “what queue is this user allowed to submit to?”
+
+- **Observability and UX shift (Spark UI, logs, metrics)**
+  - YARN: Spark UI often via RM proxy; logs via YARN aggregation; metrics via existing Hadoop/JMX tooling.
+  - K8s: Spark UI typically via port-forward/ingress; logs are *container logs* shipped via your cluster logging stack; metrics need Prometheus/JMX exporters or Spark metrics sinks.
+  - Writeups tend to emphasize that “getting the UI and logs reliably” is a migration milestone, not an afterthought.
+
+- **Autoscaling and node churn become normal operating conditions**
+  - Kubernetes clusters commonly autoscale; nodes may be drained or preempted (spot/preemptible).
+  - Spark-on-K8s success patterns include explicit disruption handling: graceful decommissioning (where supported), retries, and designing workloads to tolerate executor loss.
+
+#### S3 / MinIO vs HDFS in Spark-on-Kubernetes (practical differences you will feel)
+
+Storage choice is often the *real* migration, because it changes failure modes and performance bottlenecks more than the scheduler does.
+
+- **Semantics: rename/commit behavior**
+  - **HDFS**: rename is atomic; many commit protocols assume atomic renames.
+  - **S3/MinIO (object storage)**: “rename” is typically copy+delete; directory operations are metadata-heavy; write visibility and commit semantics differ.
+  - Practical consequence: you must use the right committer strategy for correctness and speed when writing to object storage (S3A committers on Hadoop/S3A).
+  - Good operational references: AWS storage guidance (`https://aws.amazon.com/blogs/storage/optimizing-performance-of-apache-spark-workloads-on-amazon-s3/`) and EKS Spark tuning (`https://aws.amazon.com/blogs/containers/optimizing-spark-performance-on-kubernetes/`).
+
+- **Data locality**
+  - **HDFS**: data locality can matter in some environments; you can sometimes reduce network IO by reading local blocks.
+  - **S3/MinIO**: locality is generally irrelevant; all reads are “remote” from the compute perspective.
+  - Practical consequence: tune for throughput + request rate (parallelism, multipart, connection pools), not locality.
+
+- **Failure modes and throttling**
+  - **HDFS**: failures are often about datanode health, disk, replication, or NameNode pressure.
+  - **S3/MinIO**: failures are often about request throttling, transient 5xx/timeout behavior, and listing/metadata scaling patterns.
+  - Practical consequence: retries/backoff and request parallelism become part of your Spark reliability posture.
+
+- **Shuffle and spill are not “storage system features”**
+  - Regardless of HDFS vs S3, Spark’s shuffle and spill are typically on **node-local disks** in Kubernetes (ephemeral or hostPath / PV), not HDFS/S3.
+  - Practical consequence: disk sizing/IOPS and pod eviction thresholds can dominate stability; treat local disk as a first-class resource.
+
+- **Checkpointing and streaming state**
+  - **HDFS**: traditional default for streaming checkpoints; semantics are well-trodden.
+  - **S3/MinIO**: widely used, but you must be strict about:
+    - checkpoint path hygiene (never reuse/branch checkpoints),
+    - committers/consistency expectations,
+    - and end-to-end latency sensitivity to object-store IO.
+  - Practical consequence: “it runs” can still mean “restore takes too long” unless checkpoint IO is designed and tested.
+
+#### A concrete migration checklist (use as a production cutover gate)
+
+- **Images & deps**: one “blessed” Spark image line; deterministic Python env; connector jars (S3A/Hive/Iceberg/Delta) managed centrally.
+- **Identity & secrets**: service accounts/IAM roles; no baked-in secrets; network policies in place.
+- **Resource correctness**: executor/driver memory + overhead calibrated against OOMKill evidence; local disk budgeted for spill/shuffle.
+- **Observability**: Spark UI access pattern; log shipping; metrics scraping; runbooks for common pod failure signatures.
+- **Storage correctness**: validated writers/committers for S3/MinIO; integration tests around overwrite/append/partition writes.
+- **Resilience**: retries configured; executor churn tolerated; streaming restores rehearsed against realistic state size.
+
 ### Submission and packaging (baseline checklist)
 
 - **Dependency shading** (JAR hell is still real).
@@ -379,17 +454,6 @@ checkpoint directory: logs + offsets + state
   - Sink supports idempotence or transactional commits.
   - You use checkpointing correctly and never “fork” checkpoints.
 
----
-
-## Part VI — Advanced analytics (ML) and modern platform patterns
-
-### Practical Spark ML in 2026
-
-- Spark ML is commonly used for:
-  - feature engineering at scale
-  - classic models when data is huge and latency is not microseconds
-  - model scoring in batch/stream when integration simplicity matters
-- Many orgs train in external frameworks (XGBoost/LightGBM/TF/PyTorch) and use Spark for data prep + distributed inference.
 
 ---
 
@@ -481,40 +545,6 @@ Metrics sinks
 - **Python performance**
   - Prefer built-ins and Arrow-native execution.
   - Minimize per-row Python overhead; vectorize where possible.
-
----
-
-## Case studies — what Spark teams can learn from Flink-in-production writeups
-
-This section synthesizes recurring themes from Flink production blogs (Netflix, Uber, Alibaba, Shopify, etc. as examples). The goal is to translate stream-processing lessons that apply to Spark Structured Streaming too.
-
-### Pattern 1 — Backpressure is an ecosystem issue
-
-- **Lesson**: throughput is limited by the slowest component (sink, state store, downstream service).
-- **Spark mapping**:
-  - Treat sinks as first-class capacity-planned systems.
-  - Use metrics to detect sink throttling early.
-
-### Pattern 2 — State is the real cost center
-
-- **Lesson**: correctness and cost are dominated by state size, update rate, and compaction.
-- **Spark mapping**:
-  - Choose state store wisely (RocksDB at scale).
-  - Design keys/windows to bound state.
-  - Track state metrics as a budget, not an afterthought.
-
-### Pattern 3 — Deterministic recovery beats heroic debugging
-
-- **Lesson**: restore time, checkpoint integrity, and runbook quality matter more than raw throughput.
-- **Spark mapping**:
-  - Enforce checkpoint hygiene (no accidental reuse/branching).
-  - Practice restore drills; measure “time-to-green”.
-
-### Pattern 4 — Data quality and schema drift are streaming outages
-
-- **Lesson**: most incidents are “bad inputs”, not engine bugs.
-- **Spark mapping**:
-  - Add schema evolution strategy, validation, quarantines, and DLQs.
 
 ---
 
